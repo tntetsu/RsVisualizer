@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RsVisualizer User Manual</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #59636e;
+      --accent: #0969da;
+      --notice-bg: #eef5ff;
+      --notice-border: #0969da;
+      --code-bg: #f3f4f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.8;
+    }
+    header.page-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1rem;
+    }
+    header.page-header .inner, main { max-width: 880px; margin: 0 auto; }
+    header.page-header .inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    header.page-header h1 { margin: 0; font-size: 1.25rem; }
+    header.page-header .lang { font-size: 0.9rem; white-space: nowrap; }
+    main { padding: 1rem 1rem 4rem; }
+    h2 {
+      margin-top: 3rem;
+      padding-bottom: 0.3rem;
+      border-bottom: 2px solid var(--border);
+      font-size: 1.35rem;
+    }
+    h3 { margin-top: 2rem; font-size: 1.1rem; }
+    a { color: var(--accent); }
+    code, kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+    }
+    code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; }
+    pre { background: var(--code-bg); padding: 0.6em 0.9em; border-radius: 6px; overflow-x: auto; tab-size: 4; }
+    pre code { padding: 0; background: none; }
+    kbd {
+      display: inline-block;
+      min-width: 1.6em;
+      padding: 0 0.4em;
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      background: var(--surface);
+      text-align: center;
+      line-height: 1.5;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+      background: var(--surface);
+      font-size: 0.95rem;
+    }
+    th, td { border: 1px solid var(--border); padding: 0.45rem 0.6rem; text-align: left; vertical-align: top; }
+    td { overflow-wrap: anywhere; }
+    th { background: var(--code-bg); white-space: nowrap; }
+    table.nowrap-first td:first-child { white-space: nowrap; }
+    figure { margin: 1.25rem 0; }
+    figure img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+    }
+    figcaption { margin-top: 0.35rem; color: var(--muted); font-size: 0.9rem; }
+    .notice {
+      margin: 1.5rem 0;
+      padding: 0.75rem 1.25rem;
+      border: 1px solid var(--notice-border);
+      border-left-width: 6px;
+      border-radius: 6px;
+      background: var(--notice-bg);
+    }
+    .tip {
+      margin: 1rem 0;
+      padding: 0.6rem 1rem;
+      border-left: 4px solid var(--accent);
+      background: var(--surface);
+    }
+    nav.toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem 1.25rem;
+    }
+    nav.toc ol { margin: 0.25rem 0; padding-left: 1.5rem; }
+    .view-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1rem; }
+    .view-grid figure { margin: 0; }
+    .hl { padding: 0 0.3em; border-radius: 3px; }
+    .hl-line { background: #dbe9fb; border-left: 3px solid #1e66f5; }
+    .hl-expr { background: #f5d9a8; }
+    .hl-call { border-bottom: 2px dashed #b36bd6; }
+    @media (max-width: 480px) {
+      .view-grid { grid-template-columns: 1fr; }
+      th { white-space: normal; }
+      table.nowrap-first td:first-child { white-space: normal; }
+    }
+  </style>
+</head>
+<body>
+  <header class="page-header">
+    <div class="inner">
+      <h1>RsVisualizer User Manual</h1>
+      <a class="lang" href="manual.html" hreflang="ja" lang="ja">日本語</a>
+    </div>
+  </header>
+
+  <main>
+    <p>RsVisualizer is a web app for learning how a Rust program runs <strong>step by step</strong>, by watching it through a variety of visualizations. It uses the same screen and views as <a href="https://tntetsu.github.io/JSVisualizer/">JSVisualizer</a> (JavaScript), <a href="https://tntetsu.github.io/PyVisualizer/">PyVisualizer</a> (Python), <a href="https://tntetsu.github.io/JavaVisualizer/">JavaVisualizer</a> (Java), <a href="https://tntetsu.github.io/CppVisualizer/">CppVisualizer</a> (C/C++) and <a href="https://tntetsu.github.io/GoVisualizer/">GoVisualizer</a> (Go). In particular, it shows <strong>ownership</strong> (a move hands a value to a new owner; a value is freed at the end of its owner's scope), <strong>borrowing</strong> (where each reference points), and the contents of <code>Box</code>, <code>Rc</code> and <code>RefCell</code> as memory diagrams.</p>
+    <ul>
+      <li>Just open it in an up-to-date desktop browser (Chrome, Edge, Firefox, Safari, etc.). No installation or sign-in is needed, and you do not need to install Rust (<code>rustc</code> or <code>cargo</code>).</li>
+      <li>Programs run on a Rust interpreter built into RsVisualizer. It is separate from the real Rust toolchain; see <a href="#code">“2. Preparing code”</a> for the supported part of Rust. It covers chapters 3–6, 8–10, 13, 15 and 16 of the book <em>The Rust Programming Language</em> (“the book” below). Its output and errors have been checked against real <code>rustc</code> on many programs.</li>
+      <li>All code runs inside your browser. Your code and your actions are never sent to a server.</li>
+    </ul>
+
+    <nav class="toc" aria-label="Contents">
+      <strong>Contents</strong>
+      <ol>
+        <li><a href="#screen">Screen layout</a></li>
+        <li><a href="#code">Preparing code</a></li>
+        <li><a href="#mode">Edit mode and Run mode</a></li>
+        <li><a href="#step">Stepping through execution</a></li>
+        <li><a href="#highlight">Code highlighting</a></li>
+        <li><a href="#views">Visualization views</a></li>
+        <li><a href="#other">Other features</a></li>
+        <li><a href="#trouble">Troubleshooting</a></li>
+      </ol>
+    </nav>
+
+    
+    <section id="screen">
+      <h2>1. Screen layout</h2>
+      <figure>
+        <img src="manual/en/screen-run.png" alt="The screen in Run mode: step buttons and a slider at the top, highlighted code on the left, view tabs and the console on the right" width="1280" height="800" loading="lazy" />
+        <figcaption>The screen in Run mode</figcaption>
+      </figure>
+      <table>
+        <thead><tr><th>Area</th><th>Contents</th></tr></thead>
+        <tbody>
+          <tr><td>Top</td><td>The Edit and Run buttons, the sample selector (in Edit mode), and the step buttons and slider (in Run mode). At the right end: the manual (<strong>?</strong>), the display language (<strong>EN</strong> / <strong>日</strong>) and settings (<strong>⚙</strong>)</td></tr>
+          <tr><td>Left (source)</td><td>The code. In Edit mode you can change it; in Run mode it highlights what is being executed. If there is an error, the message appears below the code</td></tr>
+          <tr><td>Right</td><td>The visualization views. Switch them with the tabs; a one-line description of the view appears below the tabs</td></tr>
+          <tr><td>Bottom right (console)</td><td>Shows what the program prints with <code>println!</code> and so on. It is visible whichever view you are looking at</td></tr>
+        </tbody>
+      </table>
+      <p>Drag the border between the left and right sides to change their widths. Drag the top edge of the console to change its height.</p>
+    </section>
+
+    
+    <section id="code">
+      <h2>2. Preparing code</h2>
+      <p>When the page opens, it contains a sample program (a first program).</p>
+
+      <h3>Choosing a sample</h3>
+      <p>In Edit mode, use the <strong>sample selector</strong> (drop-down) at the top to choose one of 64 sample programs. They are ordered by the chapters of the book, and many are based on programs from the book. (The sample names are in Japanese.)</p>
+      <figure>
+        <img src="manual/en/screen-edit.png" alt="The screen in Edit mode: the Edit and Run buttons and the sample selector at the top, and the code of the move and clone sample on the left" width="1280" height="800" loading="lazy" />
+        <figcaption>Edit mode (the sample “16 move と clone と Copy” is open)</figcaption>
+      </figure>
+      <table>
+        <thead><tr><th>Category</th><th>Samples</th></tr></thead>
+        <tbody>
+          <tr><td>Basics (book ch. 1–3)</td><td>A first program, integer arithmetic, <code>let mut</code> and booleans, type inference, floating-point numbers, <code>char</code> and <code>as</code>, shadowing and <code>const</code>, tuples and arrays, <code>if</code>, <code>while</code>, <code>loop</code> and <code>for</code>, loop labels, functions and <code>return</code>, <code>print!</code> and formatting</td></tr>
+          <tr><td>Ownership (book ch. 4)</td><td>Growing a <code>String</code> (length and capacity), move, <code>clone</code> and <code>Copy</code>, <code>drop</code> at the end of a scope, references and borrowing (<code>&amp;</code> and <code>&amp;mut</code>), slices</td></tr>
+          <tr><td>Structs and enums (book ch. 5–6)</td><td>Structs and tuple structs, printing with <code>{:?}</code>, methods, enums and <code>match</code>, <code>Option</code></td></tr>
+          <tr><td>Collections and error handling (book ch. 8–9)</td><td><code>Vec</code>, <code>String</code>, <code>HashMap</code>, <code>Result</code>, the <code>?</code> operator, a <code>main</code> that ends with <code>Err</code></td></tr>
+          <tr><td>Runtime panics</td><td>Integer overflow, an array index out of bounds, a slice range out of bounds</td></tr>
+          <tr><td>Generics, traits and lifetimes (book ch. 10)</td><td>Generic functions and types, traits and trait bounds, standard traits (such as <code>Display</code>), implementing a trait on an existing type, lifetimes (<code>'a</code>), the elision rules and references in structs</td></tr>
+          <tr><td>Closures and iterators (book ch. 13)</td><td>Closures, <code>move</code> closures, <code>Fn</code>, <code>FnMut</code> and <code>FnOnce</code>, iterators, adapters (<code>map</code>, <code>filter</code>, <code>collect</code> and lazy evaluation)</td></tr>
+          <tr><td>Smart pointers (book ch. 15)</td><td><code>Box&lt;T&gt;</code> and a recursive type (a cons list), <code>Drop</code>, <code>Rc&lt;T&gt;</code>, <code>RefCell&lt;T&gt;</code> (borrowing at run time, and the <code>already borrowed</code> panic)</td></tr>
+          <tr><td>Threads (book ch. 16)</td><td><code>thread::spawn</code> and <code>join</code>, channels (<code>mpsc</code>), <code>Mutex&lt;T&gt;</code> and <code>Arc&lt;T&gt;</code></td></tr>
+          <tr><td>Trait objects (book ch. 9, 18)</td><td><code>dyn</code> traits, <code>Box&lt;dyn Error&gt;</code></td></tr>
+          <tr><td>Reviews</td><td>Programs combining the contents of several chapters (book ch. 3–9, ch. 10, ch. 13 and 15)</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Writing your own code</h3>
+      <p>In Edit mode you can freely change the code on the left, or paste code written elsewhere. When you are done, press “▶ Run”.</p>
+      <ul>
+        <li>Write the program in one file (like <code>src/main.rs</code> in a real project). It starts from <code>fn main()</code>.</li>
+        <li>Use <code>println!</code> and similar macros to check results; output appears in the console. Keyboard input (<code>std::io::stdin</code>) and file access are not available.</li>
+        <li>Changed code is not saved. Reloading the page brings back the original, so keep a copy elsewhere of any code you want to keep.</li>
+      </ul>
+      <p>The supported part of Rust is shown below (it behaves the same as real <code>rustc</code>). Even within it, some combinations may give “not supported yet”.</p>
+      <table>
+        <thead><tr><th></th><th>Contents</th></tr></thead>
+        <tbody>
+          <tr><td>Types</td><td>Integers (<code>i8</code> to <code>i128</code>, <code>u8</code> to <code>u128</code>, <code>isize</code>, <code>usize</code>), <code>f32</code> and <code>f64</code>, <code>bool</code>, <code>char</code>, <code>String</code> and <code>&amp;str</code>, tuples, arrays <code>[T; N]</code>, slices <code>&amp;[T]</code>, <code>Vec&lt;T&gt;</code>, <code>HashMap&lt;K, V&gt;</code>, <code>Option&lt;T&gt;</code>, <code>Result&lt;T, E&gt;</code>, <code>Box&lt;T&gt;</code>, <code>Rc&lt;T&gt;</code>, <code>RefCell&lt;T&gt;</code>, <code>Arc&lt;T&gt;</code>, <code>Mutex&lt;T&gt;</code>. Integer overflow panics, as in a real debug build</td></tr>
+          <tr><td>Statements and expressions</td><td><code>let</code>, <code>let mut</code> and shadowing, <code>const</code>, <code>if</code> (also as an expression with a value), <code>if let</code>, <code>while</code>, <code>loop</code> (returning a value with <code>break</code>), <code>for</code> (ranges <code>a..b</code>, <code>a..=b</code>, <code>.rev()</code>, and iterators), labeled <code>break</code> / <code>continue</code>, <code>match</code> (variants, <code>Some</code> / <code>None</code>, <code>Ok</code> / <code>Err</code>, <code>_</code>), <code>?</code>, <code>as</code></td></tr>
+          <tr><td>Functions, structs and enums</td><td>Functions (including recursion), structs (including tuple structs and the <code>..a</code> update syntax), methods in <code>impl</code> (<code>&amp;self</code>, <code>&amp;mut self</code>, <code>self</code>) and associated functions (<code>Rectangle::square</code>), enums with data, <code>#[derive(Debug, Clone, PartialEq)]</code></td></tr>
+          <tr><td>Generics, traits and lifetimes</td><td>Generic functions and types, traits (including default methods), implementing a trait (<code>impl Summary for Tweet</code>, also on existing types), trait bounds (<code>T: PartialOrd</code>), <code>impl Trait</code>, <code>dyn Trait</code> (<code>Box&lt;dyn Trait&gt;</code>), <code>impl fmt::Display</code>, <code>impl Drop</code>, lifetime annotations (<code>'a</code>)</td></tr>
+          <tr><td>Closures and iterators</td><td>Closures (<code>|x| x + 1</code>, <code>move</code>), <code>Fn</code>, <code>FnMut</code> and <code>FnOnce</code>, <code>iter</code>, <code>iter_mut</code> and <code>into_iter</code>, <code>map</code>, <code>filter</code>, <code>enumerate</code>, <code>zip</code>, <code>rev</code>, <code>take</code>, <code>copied</code>, <code>collect</code>, <code>sum</code>, <code>count</code>, <code>min</code>, <code>max</code>, <code>next</code>, <code>sort_by_key</code></td></tr>
+          <tr><td>Collections and strings</td><td><code>Vec::new</code>, <code>vec![…]</code>, <code>push</code>, <code>pop</code>, <code>len</code>, <code>get</code>, <code>clear</code>, <code>capacity</code>; <code>String::from</code>, <code>String::new</code>, <code>push_str</code>, <code>as_str</code>, <code>chars</code>, <code>bytes</code>, <code>split_whitespace</code>, <code>parse</code>, <code>to_string</code>, <code>&amp;s[a..b]</code>; <code>HashMap::new</code>, <code>insert</code>, <code>get</code>, <code>entry(…).or_insert(…)</code>; <code>unwrap</code>, <code>expect</code>, <code>unwrap_or</code>, <code>unwrap_or_else</code>, <code>is_err</code></td></tr>
+          <tr><td>Smart pointers and threads</td><td><code>Box::new</code>; <code>Rc::new</code>, <code>Rc::clone</code>, <code>Rc::strong_count</code>; <code>RefCell::new</code>, <code>borrow</code>, <code>borrow_mut</code>; <code>thread::spawn</code>, <code>join</code>, <code>thread::sleep</code>; <code>mpsc::channel</code>, <code>send</code>, <code>recv</code>; <code>Arc::new</code>, <code>Arc::clone</code>, <code>Mutex::new</code>, <code>lock</code></td></tr>
+          <tr><td>Output</td><td><code>println!</code>, <code>print!</code>, <code>format!</code>, <code>panic!</code>, <code>write!</code>; format specifiers <code>{}</code>, <code>{:?}</code>, <code>{:#?}</code>, <code>{name}</code></td></tr>
+          <tr><td>Not supported yet</td><td><code>while let</code>; <code>match</code> guards (<code>n if n &gt; 3</code>), <code>1 | 2</code> and range (<code>3..=5</code>) patterns; width and precision in formatting (<code>{:5}</code>, <code>{:.2}</code>); <code>vec![0; n]</code>; many standard methods (<code>sort</code>, <code>contains</code>, <code>swap</code>, <code>abs</code>, <code>sqrt</code>, <code>trim</code>, <code>to_uppercase</code>, <code>is_some</code>, etc.); indexing a <code>&amp;Vec&lt;T&gt;</code> or <code>&amp;mut [T]</code> parameter; <code>static</code>; <code>thread::scope</code>; modules; input (<code>std::io</code>); async/await; <code>unsafe</code>; defining macros. Most of these give an error saying “… is not supported yet”</td></tr>
+        </tbody>
+      </table>
+      <p>Some things differ from real Rust:</p>
+      <ul>
+        <li>In Japanese, an error message is a beginner-friendly explanation followed by the same English text as real <code>rustc</code> (with the error code, such as <code>error[E0502]: …</code>). In English, it is just the real text. Real <code>rustc</code> reports all errors at once; RsVisualizer shows only the first one</li>
+        <li>Warnings such as unused variables (<code>warning: unused variable</code>) are not shown, and the program runs anyway</li>
+        <li>A <code>HashMap</code> is iterated with <code>for</code>, and printed with <code>{:?}</code>, in insertion order (in real Rust the order changes from run to run, so do not rely on it)</li>
+        <li>Threads do not run at the same time. Where a thread waits (<code>join</code>, <code>recv</code>), the thread it waits for is run to the end right there (real threads run at the same time, so the order of the output can change from run to run). <code>thread::sleep</code> does not really wait. Threads that wait for each other give “not supported yet”</li>
+        <li>The views show where references and pointers point with arrows, not with address numbers</li>
+      </ul>
+      <p>If function calls nest too deeply, the program stops with a runtime error saying the calls went too deep (possibly a recursion that never stops). Real Rust would stop with a <code>stack overflow</code>.</p>
+
+      <h3>Opening a shared link</h3>
+      <p>If you open RsVisualizer from a link that opens specific code (for example, one handed out in a class), it starts with that code loaded. In that case, the sample selector lists only the linked code instead of the built-in samples (it cannot be used if there is only one).</p>
+    </section>
+
+    
+    <section id="mode">
+      <h2>3. Edit mode and Run mode</h2>
+      <table>
+        <thead><tr><th>Button</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><strong>✏ Edit</strong></td><td>Switches to Edit mode. You can freely change the code, and choose another program with the sample selector</td></tr>
+          <tr><td><strong>▶ Run</strong></td><td>Runs the code and switches to Run mode. The program runs to the end at once and every step is recorded. Then, with the step buttons, you can <strong>move forward and backward to any point</strong> and see what happened there</td></tr>
+        </tbody>
+      </table>
+      <p>After changing the code, press “Run” again to run the changed code.</p>
+
+      <h3>When an error occurs</h3>
+      <p>If the code has a mistake, an error message appears below the code. As in real Rust, some mistakes are found before the program runs (compile errors), and others happen while it runs (panics). In Rust, <strong>code that breaks the ownership and borrowing rules is also a compile error</strong>, found before running.</p>
+      <table class="nowrap-first">
+        <thead><tr><th>Badge</th><th>When it appears</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Compile Error</strong></td><td>A mistake found before running: mismatched types (<code>E0308</code>), use of a moved value (<code>E0382</code>), a change while the value is borrowed (<code>E0502</code>, <code>E0499</code>), an assignment to a variable without <code>mut</code> (<code>E0384</code>), a dangling reference (<code>E0597</code>, <code>E0106</code>), a non-exhaustive <code>match</code> (<code>E0004</code>), and so on. The text is the same as real <code>rustc</code>; in Japanese, an explanation of which borrow on which line conflicts comes first. The program does not run, so there are no steps</td></tr>
+          <tr><td><strong>Runtime Error</strong></td><td>A panic happened while running: an array or <code>Vec</code> index out of bounds (<code>index out of bounds</code>), integer overflow (<code>attempt to add with overflow</code>), a division by zero, <code>unwrap</code> on <code>None</code> or <code>Err</code>, a second <code>borrow_mut</code> of a <code>RefCell</code> that is already borrowed (<code>already borrowed</code>), a call to <code>panic!</code>, and so on. The message is the same as real Rust: <code>thread 'main' panicked at src/main.rs:line:column:</code>. You can step through everything up to the error</td></tr>
+        </tbody>
+      </table>
+      <div class="view-grid">
+        <figure>
+          <img src="manual/en/error-borrow.png" alt="v is borrowed with &amp; on line 3 and changed by v.push(4) on line 4, so a Compile Error badge and the text error[E0502] are shown" loading="lazy" style="max-width: min(380px, 100%)" />
+          <figcaption>A compile error (changed while borrowed, <code>E0502</code>)</figcaption>
+        </figure>
+        <figure>
+          <img src="manual/en/error-panic.png" alt="Because the for range is 0..=3, line 5 reads v[3]; a Runtime Error badge and the message index out of bounds are shown" loading="lazy" style="max-width: min(380px, 100%)" />
+          <figcaption>A runtime error (index out of bounds)</figcaption>
+        </figure>
+      </div>
+      <p>A syntax mistake (such as a missing <code>;</code>) and code that RsVisualizer does not support yet both give “line N: `…` is not supported yet”. In either case, check the code around that line.</p>
+      <p>If the program runs more than <strong>50,000 steps</strong>, it may be stuck in an endless loop, so it is stopped there with a runtime error. You can still step through it up to the point where it stopped.</p>
+    </section>
+
+    
+    <section id="step">
+      <h2>4. Stepping through execution</h2>
+      <p>In Run mode, the buttons at the top let you move the program <strong>forward and backward one step at a time</strong>. There are four kinds of buttons with different granularities, each with a “back” and a “forward” button.</p>
+      <figure>
+        <img src="manual/en/step-controls.png" alt="The row of step buttons: start, end, function, human, statement and expression buttons, the slider and the step count" loading="lazy" />
+        <figcaption>The step buttons (from the left: to start, to end, function, human, statement, expression, the slider and the step count)</figcaption>
+      </figure>
+
+      <h3>Four granularities</h3>
+      <table class="nowrap-first">
+        <thead><tr><th>Button</th><th>Granularity</th><th>Each press</th></tr></thead>
+        <tbody>
+          <tr><td>◀ Expr / ▶ Expr</td><td>Finest</td><td>Moves one evaluated expression at a time. For <code>a[j] &gt; a[j + 1]</code> it stops at the value of <code>a[j]</code>, the value of <code>a[j + 1]</code>, and then the result of the comparison. Use it to see the order in which an expression is computed</td></tr>
+          <tr><td>◁ Human / ▷ Human</td><td>Normal (<strong>recommended to start with</strong>)</td><td>Moves to the next <strong>meaningful change that a person would write down when tracing on paper</strong>: an assignment, an if or loop condition, the matching arm of a <code>match</code>, a function call, a value freed (dropped) at the end of a scope, and so on</td></tr>
+          <tr><td>◀◀ Stmt / ▶▶ Stmt</td><td>Coarse</td><td>Moves one statement (one line of instruction) at a time, skipping the details inside it</td></tr>
+          <tr><td>⏪ Func / ⏩ Func</td><td>Coarsest</td><td>Moves to the next point where a function is entered or returns. Use it to follow the flow of recursive calls roughly</td></tr>
+        </tbody>
+      </table>
+      <p class="tip">If unsure, try “▷ Human”. Use “▶ Expr” only where you want more detail, and “▶▶ Stmt” or “⏩ Func” to fast-forward through loops and functions.</p>
+
+      <h3>Other controls</h3>
+      <table>
+        <thead><tr><th>Control</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>⏮</td><td>Goes back to the start (the point where execution begins)</td></tr>
+          <tr><td>⏭</td><td>Goes to the end (the point where execution has finished)</td></tr>
+          <tr><td>Slider</td><td>Drag the handle to jump to any point</td></tr>
+          <tr><td>Step count (e.g. <code>186 / 819</code>)</td><td>Which step you are at, out of all steps (counted in the finest, “Expr”, unit)</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Keyboard shortcuts</h3>
+      <p>You can also use these keys (capital letters with <kbd>Shift</kbd>).</p>
+      <table>
+        <thead><tr><th>Step</th><th>Back</th><th>Forward</th></tr></thead>
+        <tbody>
+          <tr><td>Expression</td><td><kbd>←</kbd> or <kbd>b</kbd></td><td><kbd>→</kbd> or <kbd>n</kbd></td></tr>
+          <tr><td>Human</td><td><kbd>H</kbd></td><td><kbd>h</kbd></td></tr>
+          <tr><td>Statement</td><td><kbd>V</kbd></td><td><kbd>v</kbd></td></tr>
+          <tr><td>Function</td><td><kbd>F</kbd></td><td><kbd>f</kbd></td></tr>
+          <tr><td>To start / to end</td><td><kbd>Home</kbd></td><td><kbd>End</kbd></td></tr>
+        </tbody>
+      </table>
+      <p>The keys <kbd>1</kbd> to <kbd>9</kbd> switch to the first to ninth view tabs from the left.</p>
+    </section>
+
+    
+    <section id="highlight">
+      <h2>5. Code highlighting</h2>
+      <p>In Run mode, three kinds of marks on the code on the left show what is being executed.</p>
+      <table>
+        <thead><tr><th>Mark</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><span class="hl hl-line">Blue band</span> (blue line on the left)</td><td>The <strong>line</strong> being executed</td></tr>
+          <tr><td><span class="hl hl-expr">Orange background</span></td><td>The <strong>expression</strong> being evaluated</td></tr>
+          <tr><td><span class="hl hl-call">Purple dashed underline</span></td><td>While running inside a function, <strong>the expression that called that function</strong> (the call site)</td></tr>
+        </tbody>
+      </table>
+      <div class="view-grid">
+        <figure>
+          <img src="manual/en/code-highlight-line.png" alt="Bubble sort code on an array. The line being executed has a blue band and the expression being evaluated is orange" loading="lazy" />
+          <figcaption>The line being executed (blue band) and the expression being evaluated (orange)</figcaption>
+        </figure>
+        <figure>
+          <img src="manual/en/code-highlight-call.png" alt="The recursive function fib. The condition is orange, and the call site fib(n - 1) has a purple dashed underline" loading="lazy" />
+          <figcaption>Evaluating the condition (orange). This call of <code>fib</code> came from <code>fib(n - 1)</code> (purple dashes)</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    
+    <section id="views">
+      <h2>6. Visualization views</h2>
+      <p>The right side shows the program's behavior in various ways. Use the tabs at the top to switch among 12 views. Which view is easiest to understand depends on what you want to see, so try several and find the ones that suit you.</p>
+      <ul>
+        <li>Some views cannot be used for some code; their tabs are grayed out (for example, “Subst” cannot be used for code that calls no function other than main).</li>
+        <li>The tab you looked at last is selected again the next time you open the page.</li>
+      </ul>
+
+      <h3>How values are written</h3>
+      <p>The views show Rust values mostly the way <code>{:?}</code> prints them.</p>
+      <table>
+        <thead><tr><th>Value</th><th>Shown as</th></tr></thead>
+        <tbody>
+          <tr><td>Numbers, characters, booleans</td><td><code>10</code>, <code>1.5</code>, <code>'a'</code>, <code>true</code></td></tr>
+          <tr><td>Strings</td><td><code>"hello"</code>. In the Memory view, a <code>String</code> is drawn as three cells, <code>len</code>, <code>cap</code> and <code>ptr</code>, with an arrow from <code>ptr</code> to the characters on the heap</td></tr>
+          <tr><td>Arrays, <code>Vec</code>, tuples</td><td><code>[3, 5, 8]</code>, <code>(1, 'a')</code></td></tr>
+          <tr><td>Structs and enums</td><td><code>Rectangle { width: 30, height: 50 }</code>, <code>Some(5)</code>, <code>None</code>, <code>Ok(3)</code>, <code>Cons(1, Cons(2, Nil))</code></td></tr>
+          <tr><td>References</td><td>The value pointed to (<code>&amp;String s = "hello"</code>). In the Memory view, an arrow to the variable or box pointed to</td></tr>
+          <tr><td>Moved variables</td><td><code>moved</code>: the value has a new owner and the variable can no longer be used</td></tr>
+          <tr><td>Types</td><td>The Call Stack and Memory views write each variable with its type, like <code>i32 x</code>, <code>String s</code>, <code>Vec&lt;i32&gt; v</code>, <code>&amp;String s</code>, <code>Rc&lt;List&gt; a</code>. When no type is written, as in <code>let x = 5;</code>, the type Rust inferred (<code>i32</code>) is shown</td></tr>
+        </tbody>
+      </table>
+
+      <h3>How the views are organized</h3>
+      <p>The 12 views can be organized along two axes: <strong>what they show</strong> and <strong>how they show time</strong>.</p>
+      <p><strong>What they show</strong> falls into three kinds:</p>
+      <ul>
+        <li><strong>State</strong>: the values the program holds at a point in time (variable values, functions being called, memory contents)</li>
+        <li><strong>Behavior</strong>: how the program proceeds over time (the order expressions are computed, the order and number of times statements run, the order functions are called). Expressions, statements and functions correspond to the “Expr”, “Stmt” and “Func” granularities of <a href="#step">stepping</a></li>
+        <li><strong>Arrays and objects</strong>: data that holds many values together (in Rust: arrays, <code>Vec</code>, structs and enums)</li>
+      </ul>
+      <p><strong>How they show time</strong> is one of two kinds:</p>
+      <ul>
+        <li><strong>Views of one point in time</strong> (animation type): show only the current step, and change as you step</li>
+        <li><strong>Views of the whole run</strong> (timeline type): use the vertical or horizontal axis as time and show the whole run together, with the current point highlighted</li>
+      </ul>
+      <table>
+        <thead><tr><th colspan="2">What it shows</th><th>One point in time</th><th>The whole run</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="3"><strong>State</strong></td><td>Variable values</td><td>Variable</td><td>Exec Trace</td></tr>
+          <tr><td>Functions being called</td><td>Call Stack</td><td>Lifetime</td></tr>
+          <tr><td>Memory contents</td><td>Memory</td><td>—</td></tr>
+          <tr><td rowspan="3"><strong>Behavior</strong></td><td>Computing expressions</td><td>Expr</td><td>Subst</td></tr>
+          <tr><td>Running statements</td><td>Control Flow</td><td>Heatmap</td></tr>
+          <tr><td>Calling functions</td><td>Call Tree</td><td>—</td></tr>
+          <tr><td rowspan="2"><strong>Arrays and objects</strong></td><td>Arrays</td><td>Arrays</td><td>Exec Trace</td></tr>
+          <tr><td>How structs and references connect</td><td>Objects</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <p class="tip">Looking at the same thing both “at a point” and “over the whole run” deepens understanding. For example, to see how a variable changes in a loop, check its current value in “Variable” and compare the values of the 1st, 2nd, … iterations side by side in “Exec Trace”.</p>
+
+      <h3>Views of state</h3>
+      <table>
+        <thead><tr><th>Tab</th><th>Type</th><th>Contents</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Variable</strong></td><td>Point</td><td>A table of code lines (rows) by variables (columns). Each cell shows the variable's value when that line last ran; values that changed since the previous step are bold orange. You can show or hide columns and reorder them by dragging</td></tr>
+          <tr><td><strong>Exec Trace</strong></td><td>Whole run</td><td>Lists the steps where something happened (an assignment, a condition, …) from top to bottom in the order they ran, with the variable values at each step and whether each condition was true or false. For code using arrays or a <code>Vec</code>, a small picture of the array and of the positions <code>i</code> and <code>j</code> point to is shown on each row, so you can compare loop iterations</td></tr>
+          <tr><td><strong>Call Stack</strong></td><td>Point</td><td>Shows all variable values at the current point, grouped by the function call they belong to, with their types. You can see that each call of a function has its own variables. At the end of the program, <code>main</code> has also finished, so nothing is shown</td></tr>
+          <tr><td><strong>Lifetime</strong></td><td>Whole run</td><td>With time horizontally and call depth vertically, draws a band for each function call from when it starts to when it ends. Each band shows the function name, its arguments and the call's variable values. The vertical dashed line is the current point (this is not Rust's “lifetime” <code>'a</code>)</td></tr>
+          <tr><td><strong>Memory</strong></td><td>Point</td><td>Draws the variables of each function being called in <strong>STACK</strong> on the left, and the values that <code>String</code>, <code>Vec</code>, <code>Box</code>, <code>Rc</code> and so on put on the heap in <strong>HEAP</strong> on the right. <strong>References and pointers are arrows to the variable or box they point to</strong>. String literals (<code>"b"</code>) are embedded in the program, so they are drawn in <strong>STATIC</strong>. It is the view for watching ownership (see the table below)</td></tr>
+        </tbody>
+      </table>
+      <div class="view-grid">
+        <figure><img src="manual/en/view-trace.png" alt="The Variable view: a table with line numbers and the start of each line vertically, and variables horizontally" loading="lazy" /><figcaption>Variable</figcaption></figure>
+        <figure><img src="manual/en/view-exectrace.png" alt="The Exec Trace view: a table with, for each step, the line number, the code, a picture of the array and the variable values" loading="lazy" /><figcaption>Exec Trace</figcaption></figure>
+        <figure><img src="manual/en/view-callstack.png" alt="The Call Stack view: one frame per call of fib, each with the value and type of n" loading="lazy" /><figcaption>Call Stack</figcaption></figure>
+        <figure><img src="manual/en/view-lifetime.png" alt="The Lifetime view: time horizontally, call depth vertically, with the calls of fib stacked as bands" loading="lazy" /><figcaption>Lifetime</figcaption></figure>
+      </div>
+
+      <h4>Watching ownership and borrowing in memory</h4>
+      <table>
+        <thead><tr><th>Code</th><th>What happens in the Memory view</th></tr></thead>
+        <tbody>
+          <tr><td><code>let s1 = String::from("hello");</code></td><td><code>s1</code> in STACK gets the cells <code>len 5</code>, <code>cap 5</code> and <code>ptr</code>, with an arrow from <code>ptr</code> to the characters in HEAP (<code>str[5]</code>). The bar under a HEAP box names the variable that owns it</td></tr>
+          <tr><td><code>let s2 = s1;</code> (move)</td><td>The characters on the heap are not copied; the owner becomes <code>s2</code>. <code>s1</code> becomes <code>moved</code> and can no longer be used (using it is compile error <code>E0382</code>). With <code>clone()</code>, a separate box is made in HEAP. Values of <code>Copy</code> types such as integers are copied</td></tr>
+          <tr><td><code>calculate_length(&amp;s1)</code> (borrow)</td><td>An arrow goes from <code>s</code> in the called function's frame to <code>s1</code> in <code>main</code>. The owner is still <code>s1</code></td></tr>
+          <tr><td>The <code>}</code> at the end of a scope</td><td>When the owning variable goes out of scope, its value is freed (dropped) and the HEAP box disappears. For a type with <code>impl Drop</code>, its <code>drop</code> is called there</td></tr>
+          <tr><td><code>v.push(9)</code> (<code>Vec</code>)</td><td>When <code>len</code> would exceed <code>cap</code>, a new, larger box is made, the elements are copied, and the <code>ptr</code> arrow moves to the new box. This is why keeping a reference into the old box is a compile error (<code>E0502</code>)</td></tr>
+        </tbody>
+      </table>
+      <div class="view-grid">
+        <figure><img src="manual/en/view-memory-move.png" alt="The Memory view: s1 is moved, and an arrow goes from the ptr of s2 to str[5] in HEAP" loading="lazy" /><figcaption>A move (sample “16”: <code>s1</code> is <code>moved</code>; <code>s2</code> owns the characters on the heap)</figcaption></figure>
+        <figure><img src="manual/en/view-memory-refs.png" alt="The Memory view: an arrow from &amp;String s in the frame of calculate_length to s1 in main" loading="lazy" /><figcaption>A borrow (sample “18”: <code>s</code> points to <code>s1</code> in <code>main</code>)</figcaption></figure>
+        <figure><img src="manual/en/view-memory-vec.png" alt="The Memory view: arrows from the len, cap and ptr of the Vecs v and w to arrays in HEAP, and from &amp;i32 third to an element of w" loading="lazy" /><figcaption><code>Vec</code> (sample “28”: <code>third</code> points to an element of <code>w</code>)</figcaption></figure>
+        <figure><img src="manual/en/view-memory-drop.png" alt="The Memory view: c and v are moved and only d remains; the console shows lines of Dropping CustomSmartPointer" loading="lazy" /><figcaption><code>Drop</code> (sample “53”: <code>drop</code> prints a line each time a value is dropped)</figcaption></figure>
+      </div>
+
+      <h4>Watching smart pointers</h4>
+      <ul>
+        <li><strong><code>Box&lt;T&gt;</code></strong>: the value is placed in a HEAP box, and the variable points to it with an arrow. For a recursive type (a cons list), the boxes are chained by arrows</li>
+        <li><strong><code>Rc&lt;T&gt;</code></strong>: the HEAP box shows the number of owners (<code>strong</code>) and the value (<code>value</code>). <code>Rc::clone</code> adds another arrow to the same box and increases <code>strong</code>. When an owning variable goes out of scope, <code>strong</code> decreases, and at 0 the box disappears</li>
+        <li><strong><code>RefCell&lt;T&gt;</code></strong>: shows the value and the current borrow state (<code>borrow</code>: <code>0</code> means not borrowed, <code>1</code> and up count <code>borrow</code>s, and <code>mut</code> means a <code>borrow_mut</code> is active). Borrowing again during a <code>borrow_mut</code> panics at run time (sample “59”)</li>
+      </ul>
+      <div class="view-grid">
+        <figure><img src="manual/en/view-memory-box.png" alt="The Memory view: an arrow from Box b to 5 in HEAP, and from list to Cons boxes chained by arrows down to Nil" loading="lazy" /><figcaption><code>Box</code> (sample “48”)</figcaption></figure>
+        <figure><img src="manual/en/view-memory-rc.png" alt="The Memory view: an Rc box in HEAP with strong 2 and a value, pointed to from inside a and b" loading="lazy" /><figcaption><code>Rc</code> (sample “54”: <code>strong</code> is 2)</figcaption></figure>
+        <figure><img src="manual/en/view-memory-refcell.png" alt="The Memory view: the borrow and value cells of RefCells, a box of Rc&lt;RefCell&lt;i32&gt;&gt;, and a string literal in STATIC" loading="lazy" /><figcaption><code>RefCell</code> (sample “55”: where <code>borrow</code> is <code>mut</code>, it is borrowed)</figcaption></figure>
+      </div>
+
+      <h4>Watching threads</h4>
+      <p>With <code>thread::spawn</code>, there is more than one flow of execution. The views show which thread is running as follows.</p>
+      <ul>
+        <li><strong>Call Stack</strong>: at the top, the heading and frames of the running thread (such as <code>thread 2 · &lt;unnamed&gt;</code>); below, a card for each other thread (where it waits, such as <code>waiting: recv · line 12</code>). Turn on “<strong>Step this flow only</strong>” next to the heading to make every step button stop only in that thread</li>
+        <li><strong>Memory</strong>: STACK is split into one tier per thread (the running thread's tier has a thick border). A waiting thread's tier shows where it waits and its variables. A channel is a <code>channel</code> box in HEAP holding the values sent but not yet received. An <code>Arc</code> box shows <code>strong</code> and the value of the <code>Mutex</code>; while it is locked, <code>borrow</code> is <code>mut</code></li>
+        <li><strong>Lifetime</strong>: one lane per thread. Bands are faded while the thread is not running</li>
+      </ul>
+      <div class="view-grid">
+        <figure><img src="manual/en/view-callstack-threads.png" alt="The Call Stack view: the heading of thread 2 with the Step this flow only switch and a closure frame, and below it a card for main waiting in recv" loading="lazy" /><figcaption>Call Stack (sample “61”: a thread runs while <code>main</code> waits in <code>recv</code>)</figcaption></figure>
+        <figure><img src="manual/en/view-memory-channel.png" alt="The Memory view: a tier for main (waiting on line 12) and a tier for thread 2, with arrows from rx and tx to the channel box in HEAP" loading="lazy" /><figcaption>Memory (one tier per thread; <code>tx</code> and <code>rx</code> point to the same channel)</figcaption></figure>
+        <figure><img src="manual/en/view-lifetime-threads.png" alt="The Lifetime view: bands in separate lanes for main, thread 2 and thread 3" loading="lazy" /><figcaption>Lifetime (one lane per thread)</figcaption></figure>
+        <figure><img src="manual/en/view-memory-mutex.png" alt="The Memory view: arrows from counter in the tiers of main and thread 11 to an Arc box in HEAP, which holds strong 2 and borrow mut, value 9" loading="lazy" /><figcaption>Memory (sample “62”: while locked)</figcaption></figure>
+      </div>
+
+      <h3>Views of behavior</h3>
+      <table>
+        <thead><tr><th>Tab</th><th>Type</th><th>Contents</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Expr</strong></td><td>Point</td><td>Shows how the expression on the current line is replaced part by part with values until it becomes its final value. Orange is the part just replaced; bold blue is the part computed next. Parts skipped by <code>&amp;&amp;</code> or <code>||</code> stay as written</td></tr>
+          <tr><td><strong>Subst</strong></td><td>Whole run</td><td>Shows recursive calls expanding from top to bottom, replacing each call with the expression it becomes, like <code>fib(5)</code> → <code>fib(4) + fib(3)</code> → …</td></tr>
+          <tr><td><strong>Control Flow</strong></td><td>Point</td><td>For each function, a flowchart with the true and false branches of an if in left and right columns and loop bodies indented, highlighting the current line. “×N” on each line is how many times it ran in the whole run; lines that never ran are gray</td></tr>
+          <tr><td><strong>Heatmap</strong></td><td>Whole run</td><td>Shows how many times each line ran, with color intensity and “count so far / total count”. The dots on the right show when each line ran, so you can see at a glance which lines a loop runs many times</td></tr>
+          <tr><td><strong>Call Tree</strong></td><td>Point</td><td>Shows function calls as a tree. Each node shows its arguments and return value; dashed gray nodes are not called yet, thick blue is running, and green is finished. <code>cost</code> at the bottom left is the number of calls in that subtree (including itself)</td></tr>
+        </tbody>
+      </table>
+      <div class="view-grid">
+        <figure><img src="manual/en/view-exprtrace.png" alt="The Expr view: parts of an expression being replaced with values, line by line" loading="lazy" /><figcaption>Expr</figcaption></figure>
+        <figure><img src="manual/en/view-subst.png" alt="The Subst view: fib(5) expanding into fib(4) + fib(3) and so on" loading="lazy" /><figcaption>Subst</figcaption></figure>
+        <figure><img src="manual/en/view-controlflow.png" alt="The Control Flow view: a flowchart with the true and false branches of if in two columns and the loop body indented" loading="lazy" /><figcaption>Control Flow</figcaption></figure>
+        <figure><img src="manual/en/view-heatmap.png" alt="The Heatmap view: run counts and color intensity for each line, and dots showing when each line ran" loading="lazy" /><figcaption>Heatmap</figcaption></figure>
+        <figure><img src="manual/en/view-calltree.png" alt="The Call Tree view: a tree rooted at fib(5) branching into fib(4) and fib(3) and so on" loading="lazy" /><figcaption>Call Tree</figcaption></figure>
+      </div>
+
+      <h4>Watching lazy iterators</h4>
+      <p>Rust's iterator adapters (<code>map</code>, <code>filter</code>, …) do nothing on the line where they are written. Only when values are taken out with <code>collect</code> or <code>for</code> do the elements flow one at a time through <code>map</code> and then <code>filter</code> (lazy evaluation). In “Exec Trace”, you can see that the closure is not called on the <code>map</code> line (the variable holds an iterator value such as <code>{ iter: {…}, f: main::{closure#1} }</code>), and that the <code>map</code> and <code>filter</code> closures are called alternately at <code>collect</code>.</p>
+      <figure><img src="manual/en/view-exectrace-lazy.png" alt="The Exec Trace view: after the map line the map closure is not yet called; at collect, map 1, filter 2, map 2, filter 4 alternate" loading="lazy" /><figcaption>Exec Trace (sample “47”: <code>map</code> and <code>filter</code> alternate, one element at a time)</figcaption></figure>
+
+      <h3>Views of arrays and objects</h3>
+      <table>
+        <thead><tr><th>Tab</th><th>Type</th><th>Contents</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Arrays</strong></td><td>Point</td><td>Shows the elements of arrays and <code>Vec</code>s as a row of cells, colored by value. Variables used as indexes, like <code>i</code> and <code>j</code>, are shown under the elements they point to. Choose the array with the buttons above. To see an array over the whole run, use “Exec Trace”</td></tr>
+          <tr><td><strong>Objects</strong></td><td>Point</td><td>Shows as a graph how struct and enum values are connected through <code>Box</code> and so on. Useful for checking linked lists and trees</td></tr>
+        </tbody>
+      </table>
+      <div class="view-grid">
+        <figure><img src="manual/en/view-colorbox.png" alt="The Arrays view: the elements of an array as a row of cells" loading="lazy" /><figcaption>Arrays</figcaption></figure>
+        <figure><img src="manual/en/view-objgraph.png" alt="The Objects view: the boxes of a cons list connected by arrows down to Nil" loading="lazy" /><figcaption>Objects (sample “48”)</figcaption></figure>
+      </div>
+      <p>The tabs are in a different order from the organization above (from the left: Call Stack, Variable, Exec Trace, Subst, Expr, Arrays, Heatmap, Call Tree, Lifetime, Control Flow, Memory, Objects). This organization follows Table 1 of the paper “A program execution environment that visualizes program behavior with multiple views” (Tanaka and Ueda, IS-26-049).</p>
+
+      <h3 id="rustlike">Seeing what makes Rust Rust</h3>
+      <p>Rust's characteristic ideas can be seen with these samples and views (samples are referred to by their numbers).</p>
+      <table>
+        <thead><tr><th>Idea</th><th>Where to look</th></tr></thead>
+        <tbody>
+          <tr><td>Ownership</td><td>In the Memory view, where a move hands a value to a new owner and where a value is freed at the end of a scope (samples “15”, “16”, “17”, “53”). Using a moved value is <code>E0382</code></td></tr>
+          <tr><td>Borrowing rules</td><td>The arrows of the Memory view (“18”, “19”). Changing a value while it is borrowed is <code>E0502</code> or <code>E0499</code>. <code>RefCell</code> checks the same rules at run time (“55”, “59”)</td></tr>
+          <tr><td>Lifetimes</td><td>How to write lifetime annotations (“39”, “40”, “43”). A reference to a value that has gone out of scope (a dangling reference) is compile error <code>E0597</code>; a missing annotation that is needed is <code>E0106</code></td></tr>
+          <tr><td>No null, but <code>Option</code></td><td><code>Some</code> / <code>None</code> and <code>match</code> (“26”). Forgetting the <code>None</code> arm is <code>E0004</code></td></tr>
+          <tr><td>No exceptions, but <code>Result</code></td><td><code>Ok</code> / <code>Err</code> and returning early with <code>?</code>, in the Call Stack and by stepping (“31”, “32”, “64”, “57”)</td></tr>
+          <tr><td>Enums with data</td><td>Different data for each variant, and exhaustive <code>match</code> (“25”, “27”)</td></tr>
+          <tr><td>Traits</td><td>Implementing traits, trait bounds and <code>dyn Trait</code> (“37”, “38”, “42”, “56”, “58”)</td></tr>
+          <tr><td>Zero-cost abstractions</td><td>Lazy evaluation of iterators in Exec Trace (“46”, “47”, “51”)</td></tr>
+          <tr><td>Immutable by default</td><td>Assigning to a variable without <code>mut</code> is <code>E0384</code>; borrowing a value without <code>mut</code> as <code>&amp;mut</code> is <code>E0596</code> (“03”)</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    
+    <section id="other">
+      <h2>7. Other features</h2>
+      <table>
+        <thead><tr><th>Button</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><strong>?</strong> at the top right</td><td>Opens this manual (in Japanese or English, following the display language)</td></tr>
+          <tr><td><strong>EN</strong> / <strong>日</strong> at the top right</td><td>Switches the buttons, tabs and error messages between English and Japanese. English error messages are the same as real <code>rustc</code>. On the first visit, the page is shown in Japanese if the browser language is Japanese, and in English otherwise</td></tr>
+          <tr><td><strong>⚙</strong> at the top right</td><td>Switches between the light theme and the dark theme. The “Session Log” at the bottom of the settings panel is for evaluation experiments and is not normally used (it records only inside your browser and can be saved as a JSON or CSV file)</td></tr>
+        </tbody>
+      </table>
+      <p>The theme, language, left/right widths, console height and last tab are saved in your browser and restored the next time you open the page.</p>
+    </section>
+
+    
+    <section id="trouble">
+      <h2>8. Troubleshooting</h2>
+      <table>
+        <thead><tr><th>Problem</th><th>What to do</th></tr></thead>
+        <tbody>
+          <tr><td>The step buttons are not shown</td><td>You are in Edit mode. Press “▶ Run”. After a compile error, the program does not run, so there is nothing to step through; fix the error and run again</td></tr>
+          <tr><td>The sample selector is not shown</td><td>You are in Run mode. Press “✏ Edit”</td></tr>
+          <tr><td>The sample selector cannot be used</td><td>You opened a link that opens only one program. To use the built-in samples, open <a href="index.html">the RsVisualizer top page</a> again</td></tr>
+          <tr><td>“the program ran more than 50,000 steps” is shown</td><td>A loop may never end, or a recursion may never stop. Step through to where it stopped and check that the <code>loop</code> has a way out with <code>break</code>, or that the <code>while</code> condition eventually becomes <code>false</code>. If the program just does a lot of work, use smaller data</td></tr>
+          <tr><td>Keyboard shortcuts do not work</td><td>If the cursor is in a text field such as the code editor, keys go there. In Run mode, click elsewhere on the screen first</td></tr>
+          <tr><td>A tab is gray and cannot be selected</td><td>That view cannot be used for this code (for example, “Subst” for code that calls no function other than main)</td></tr>
+          <tr><td>“cannot move out of …” or “cannot borrow …” is shown</td><td>The code breaks the ownership or borrowing rules (it is a compile error in real <code>rustc</code> too). Fix it by changing the value after the last use of the borrow, by making a copy with <code>clone()</code>, and so on. The Japanese message says on which line the value is borrowed and where the borrow is still used</td></tr>
+          <tr><td>“cannot assign twice to immutable variable” is shown</td><td>Rust variables cannot be changed by default (<code>error[E0384]</code>). Declare a variable you want to change with <code>let mut x</code></td></tr>
+          <tr><td>“line N: `…` is not supported yet” is shown</td><td>Either the code has a syntax mistake (such as a missing <code>;</code>), or RsVisualizer does not support that construct yet. Check the line first; if it is correct, see the table in “Writing your own code” in <a href="#code">“2. Preparing code”</a> and write it another way</td></tr>
+          <tr><td>The screen is not displayed correctly</td><td>Use an up-to-date desktop browser. Reloading the page may help (smartphones are not supported)</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

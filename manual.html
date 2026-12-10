@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RsVisualizer 使い方</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #59636e;
+      --accent: #0969da;
+      --notice-bg: #eef5ff;
+      --notice-border: #0969da;
+      --code-bg: #f3f4f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.8;
+    }
+    header.page-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1rem;
+    }
+    header.page-header .inner, main { max-width: 880px; margin: 0 auto; }
+    header.page-header .inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    header.page-header h1 { margin: 0; font-size: 1.25rem; }
+    header.page-header .lang { font-size: 0.9rem; white-space: nowrap; }
+    main { padding: 1rem 1rem 4rem; }
+    h2 {
+      margin-top: 3rem;
+      padding-bottom: 0.3rem;
+      border-bottom: 2px solid var(--border);
+      font-size: 1.35rem;
+    }
+    h3 { margin-top: 2rem; font-size: 1.1rem; }
+    a { color: var(--accent); }
+    code, kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+    }
+    code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; }
+    pre { background: var(--code-bg); padding: 0.6em 0.9em; border-radius: 6px; overflow-x: auto; tab-size: 4; }
+    pre code { padding: 0; background: none; }
+    kbd {
+      display: inline-block;
+      min-width: 1.6em;
+      padding: 0 0.4em;
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      background: var(--surface);
+      text-align: center;
+      line-height: 1.5;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+      background: var(--surface);
+      font-size: 0.95rem;
+    }
+    th, td { border: 1px solid var(--border); padding: 0.45rem 0.6rem; text-align: left; vertical-align: top; }
+    td { overflow-wrap: anywhere; }
+    th { background: var(--code-bg); white-space: nowrap; }
+    table.nowrap-first td:first-child { white-space: nowrap; }
+    figure { margin: 1.25rem 0; }
+    figure img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+    }
+    figcaption { margin-top: 0.35rem; color: var(--muted); font-size: 0.9rem; }
+    .notice {
+      margin: 1.5rem 0;
+      padding: 0.75rem 1.25rem;
+      border: 1px solid var(--notice-border);
+      border-left-width: 6px;
+      border-radius: 6px;
+      background: var(--notice-bg);
+    }
+    .tip {
+      margin: 1rem 0;
+      padding: 0.6rem 1rem;
+      border-left: 4px solid var(--accent);
+      background: var(--surface);
+    }
+    nav.toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem 1.25rem;
+    }
+    nav.toc ol { margin: 0.25rem 0; padding-left: 1.5rem; }
+    .view-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1rem; }
+    .view-grid figure { margin: 0; }
+    .hl { padding: 0 0.3em; border-radius: 3px; }
+    .hl-line { background: #dbe9fb; border-left: 3px solid #1e66f5; }
+    .hl-expr { background: #f5d9a8; }
+    .hl-call { border-bottom: 2px dashed #b36bd6; }
+    @media (max-width: 480px) {
+      .view-grid { grid-template-columns: 1fr; }
+      th { white-space: normal; }
+      table.nowrap-first td:first-child { white-space: normal; }
+    }
+  </style>
+</head>
+<body>
+  <header class="page-header">
+    <div class="inner">
+      <h1>RsVisualizer 使い方</h1>
+      <a class="lang" href="manual.en.html" hreflang="en" lang="en">English</a>
+    </div>
+  </header>
+
+  <main>
+    <p>RsVisualizer は、Rust のプログラムが<strong>1ステップずつどう動くか</strong>を、さまざまな図で確かめながら学ぶための Web アプリです。JavaScript 版の <a href="https://tntetsu.github.io/JSVisualizer/">JSVisualizer</a>・Python 版の <a href="https://tntetsu.github.io/PyVisualizer/">PyVisualizer</a>・Java 版の <a href="https://tntetsu.github.io/JavaVisualizer/">JavaVisualizer</a>・C/C++ 版の <a href="https://tntetsu.github.io/CppVisualizer/">CppVisualizer</a>・Go 版の <a href="https://tntetsu.github.io/GoVisualizer/">GoVisualizer</a> と同じ画面・ビューで、Rust のプログラムを動かせます。とくに、<strong>所有権</strong>（move で持ち主が移る・スコープの終わりで解放される）と<strong>借用</strong>（参照がどこを指しているか）、<code>Box</code>・<code>Rc</code>・<code>RefCell</code> の中身を、メモリの図で見られます。</p>
+    <ul>
+      <li>パソコンの最新のブラウザ（Chrome・Edge・Firefox・Safari など）で開くだけで使えます。インストールやログインは要りません。Rust（<code>rustc</code>・<code>cargo</code>）を入れる必要もありません。</li>
+      <li>Rust のプログラムは、RsVisualizer に組み込んだ Rust の実行のしくみ（インタプリタ）で動かします。本物の Rust とは別に作ったもので、使える Rust の範囲は<a href="#code">「2. コードを用意する」</a>を見てください。入門書『The Rust Programming Language』（以下「本」）の 3〜6・8〜10・13・15・16 章の内容を扱います。本物の <code>rustc</code> で実行したときと同じ出力・同じエラーになることを、たくさんのプログラムで確かめています。</li>
+      <li>コードはすべてブラウザの中で実行されます。書いたコードや操作の内容がサーバーに送られることはありません。</li>
+    </ul>
+
+    <nav class="toc" aria-label="目次">
+      <strong>目次</strong>
+      <ol>
+        <li><a href="#screen">画面の構成</a></li>
+        <li><a href="#code">コードを用意する</a></li>
+        <li><a href="#mode">編集モードと実行モード</a></li>
+        <li><a href="#step">ステップ実行</a></li>
+        <li><a href="#highlight">コードのハイライト</a></li>
+        <li><a href="#views">可視化ビュー</a></li>
+        <li><a href="#other">その他の機能</a></li>
+        <li><a href="#trouble">困ったときは</a></li>
+      </ol>
+    </nav>
+
+    
+    <section id="screen">
+      <h2>1. 画面の構成</h2>
+      <figure>
+        <img src="manual/ja/screen-run.png" alt="実行モードの画面。上部にステップ実行のボタンとスライダー、左にハイライトされたコード、右に可視化ビューのタブとコンソール" width="1280" height="800" loading="lazy" />
+        <figcaption>実行モードの画面</figcaption>
+      </figure>
+      <table>
+        <thead><tr><th>場所</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>上部</td><td>「編集」「実行」ボタン、サンプル選択（編集モードのとき）、ステップ実行のボタンとスライダー（実行モードのとき）。右端に使い方（<strong>?</strong>）・表示言語（<strong>EN</strong> ／ <strong>日</strong>）・設定（<strong>⚙</strong>）のボタン</td></tr>
+          <tr><td>左側（ソース）</td><td>コード。編集モードでは書き換えられ、実行モードでは今どこを実行しているかがハイライトされます。エラーがあると、コードの下にエラーメッセージが出ます</td></tr>
+          <tr><td>右側</td><td>可視化ビュー。上のタブで表示を切り替えます。タブの下に、そのビューの説明が1行表示されます</td></tr>
+          <tr><td>右側の下（コンソール）</td><td><code>println!</code> などで出力した内容が表示されます。どのビューを見ているときも表示されています</td></tr>
+        </tbody>
+      </table>
+      <p>左右の境目をドラッグすると、コードとビューの幅を変えられます。コンソールの上端をドラッグすると、コンソールの高さを変えられます。</p>
+    </section>
+
+    
+    <section id="code">
+      <h2>2. コードを用意する</h2>
+      <p>開いた直後は、サンプルのコード（はじめてのプログラム）が入っています。</p>
+
+      <h3>サンプルから選ぶ</h3>
+      <p>編集モードのとき、画面上部の<strong>サンプル選択</strong>（プルダウン）から、64種類のサンプルコードを選べます。サンプルは本の章の順に並んでいて、多くは本に出てくるプログラムをもとにしています。</p>
+      <figure>
+        <img src="manual/ja/screen-edit.png" alt="編集モードの画面。上部に編集・実行ボタンとサンプル選択、左に move と clone のサンプルのコード" width="1280" height="800" loading="lazy" />
+        <figcaption>編集モード（サンプル「16 move と clone と Copy」を開いたところ）</figcaption>
+      </figure>
+      <table>
+        <thead><tr><th>分類</th><th>サンプル</th></tr></thead>
+        <tbody>
+          <tr><td>基本（本の 1〜3 章）</td><td>はじめてのプログラム、整数の計算、<code>let mut</code> と真偽値、型の推論、浮動小数点数・<code>char</code>・<code>as</code>、シャドーイング・<code>const</code>、タプルと配列、<code>if</code>・<code>while</code>・<code>loop</code>・<code>for</code>、ループのラベル、関数と <code>return</code>、<code>print!</code> と書式</td></tr>
+          <tr><td>所有権（本の 4 章）</td><td><code>String</code> を伸ばす（長さと容量）、move と <code>clone</code> と <code>Copy</code>、スコープの終わりの <code>drop</code>、参照と借用（<code>&amp;</code> と <code>&amp;mut</code>）、スライス</td></tr>
+          <tr><td>構造体・列挙型（本の 5・6 章）</td><td>構造体・タプル構造体、<code>{:?}</code> での表示、メソッド、列挙型と <code>match</code>、<code>Option</code></td></tr>
+          <tr><td>コレクション・エラー処理（本の 8・9 章）</td><td><code>Vec</code>、<code>String</code>、<code>HashMap</code>、<code>Result</code>、<code>?</code> 演算子、<code>main</code> が <code>Err</code> を返して終わる形</td></tr>
+          <tr><td>実行時の panic</td><td>整数のオーバーフロー、配列の添字が範囲の外、スライスの範囲の外</td></tr>
+          <tr><td>ジェネリクス・トレイト・ライフタイム（本の 10 章）</td><td>総称関数・総称型、トレイトとトレイト境界、標準のトレイト（<code>Display</code> など）、すでにある型へのトレイトの実装、ライフタイム（<code>'a</code>）・省略の規則・構造体の中の参照</td></tr>
+          <tr><td>クロージャ・イテレーター（本の 13 章）</td><td>クロージャ、<code>move</code> クロージャ、<code>Fn</code>・<code>FnMut</code>・<code>FnOnce</code>、イテレーター、アダプター（<code>map</code>・<code>filter</code>・<code>collect</code> と遅延評価）</td></tr>
+          <tr><td>スマートポインタ（本の 15 章）</td><td><code>Box&lt;T&gt;</code> と再帰する型（Cons リスト）、<code>Drop</code>、<code>Rc&lt;T&gt;</code>、<code>RefCell&lt;T&gt;</code>（実行時の借用・<code>already borrowed</code> の panic）</td></tr>
+          <tr><td>スレッド（本の 16 章）</td><td><code>thread::spawn</code> と <code>join</code>、チャネル（<code>mpsc</code>）、<code>Mutex&lt;T&gt;</code> と <code>Arc&lt;T&gt;</code></td></tr>
+          <tr><td>トレイトオブジェクト（本の 9・18 章）</td><td><code>dyn</code> トレイト、<code>Box&lt;dyn Error&gt;</code></td></tr>
+          <tr><td>まとめ</td><td>章ごとの内容を合わせたプログラム（本の 3〜9 章・10 章・13・15 章）</td></tr>
+        </tbody>
+      </table>
+
+      <h3>自分でコードを書く</h3>
+      <p>編集モードでは、左側のコードを自由に書き換えられます。ほかの場所で書いたコードを貼り付けても構いません。書き終えたら「▶ 実行」を押します。</p>
+      <ul>
+        <li>プログラムは 1 つのファイル（本物の <code>src/main.rs</code> にあたる）に書きます。<code>fn main()</code> から実行します。</li>
+        <li>結果の確認には <code>println!</code> などを使ってください。出力はコンソールに表示されます。キーボードからの入力（<code>std::io::stdin</code>）とファイルの読み書きはできません。</li>
+        <li>書き換えたコードは保存されません。ページを再読み込みすると元に戻るので、残したいコードは別の場所に控えておいてください。</li>
+      </ul>
+      <p>使える Rust の範囲は次のとおりです（本物の <code>rustc</code> と同じ意味で動きます）。範囲の中でも、組み合わせによっては「まだ扱えません」となることがあります。</p>
+      <table>
+        <thead><tr><th></th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>型</td><td>整数（<code>i8</code>〜<code>i128</code>・<code>u8</code>〜<code>u128</code>・<code>isize</code>・<code>usize</code>）、<code>f32</code>・<code>f64</code>、<code>bool</code>、<code>char</code>、<code>String</code>・<code>&amp;str</code>、タプル、配列 <code>[T; N]</code>、スライス <code>&amp;[T]</code>、<code>Vec&lt;T&gt;</code>、<code>HashMap&lt;K, V&gt;</code>、<code>Option&lt;T&gt;</code>、<code>Result&lt;T, E&gt;</code>、<code>Box&lt;T&gt;</code>、<code>Rc&lt;T&gt;</code>、<code>RefCell&lt;T&gt;</code>、<code>Arc&lt;T&gt;</code>、<code>Mutex&lt;T&gt;</code>。整数のオーバーフローは、本物のデバッグビルドと同じく panic になります</td></tr>
+          <tr><td>文と式</td><td><code>let</code>・<code>let mut</code>・シャドーイング、<code>const</code>、<code>if</code>（値を返す式としても）、<code>if let</code>、<code>while</code>、<code>loop</code>（<code>break</code> で値を返す）、<code>for</code>（範囲 <code>a..b</code>・<code>a..=b</code>・<code>.rev()</code>、イテレーター）、ラベル付きの <code>break</code>／<code>continue</code>、<code>match</code>（列挙子・<code>Some</code>／<code>None</code>・<code>Ok</code>／<code>Err</code>・<code>_</code>）、<code>?</code>、<code>as</code></td></tr>
+          <tr><td>関数・構造体・列挙型</td><td>関数（再帰も）、構造体（タプル構造体・<code>..a</code> の更新の書き方も）、<code>impl</code> のメソッド（<code>&amp;self</code>・<code>&amp;mut self</code>・<code>self</code>）と関連関数（<code>Rectangle::square</code>）、データを持つ列挙型、<code>#[derive(Debug, Clone, PartialEq)]</code></td></tr>
+          <tr><td>ジェネリクス・トレイト・ライフタイム</td><td>総称関数・総称型、トレイト（既定のメソッドも）、トレイトの実装（<code>impl Summary for Tweet</code>。すでにある型にも）、トレイト境界（<code>T: PartialOrd</code>）、<code>impl Trait</code>、<code>dyn Trait</code>（<code>Box&lt;dyn Trait&gt;</code>）、<code>impl fmt::Display</code>、<code>impl Drop</code>、ライフタイムの注釈（<code>'a</code>）</td></tr>
+          <tr><td>クロージャとイテレーター</td><td>クロージャ（<code>|x| x + 1</code>・<code>move</code>）、<code>Fn</code>・<code>FnMut</code>・<code>FnOnce</code>、<code>iter</code>・<code>iter_mut</code>・<code>into_iter</code>、<code>map</code>・<code>filter</code>・<code>enumerate</code>・<code>zip</code>・<code>rev</code>・<code>take</code>・<code>copied</code>・<code>collect</code>・<code>sum</code>・<code>count</code>・<code>min</code>・<code>max</code>・<code>next</code>、<code>sort_by_key</code></td></tr>
+          <tr><td>コレクションと文字列</td><td><code>Vec::new</code>・<code>vec![…]</code>・<code>push</code>・<code>pop</code>・<code>len</code>・<code>get</code>・<code>clear</code>・<code>capacity</code>、<code>String::from</code>・<code>String::new</code>・<code>push_str</code>・<code>as_str</code>・<code>chars</code>・<code>bytes</code>・<code>split_whitespace</code>・<code>parse</code>・<code>to_string</code>・<code>&amp;s[a..b]</code>、<code>HashMap::new</code>・<code>insert</code>・<code>get</code>・<code>entry(…).or_insert(…)</code>、<code>unwrap</code>・<code>expect</code>・<code>unwrap_or</code>・<code>unwrap_or_else</code>・<code>is_err</code></td></tr>
+          <tr><td>スマートポインタとスレッド</td><td><code>Box::new</code>、<code>Rc::new</code>・<code>Rc::clone</code>・<code>Rc::strong_count</code>、<code>RefCell::new</code>・<code>borrow</code>・<code>borrow_mut</code>、<code>thread::spawn</code>・<code>join</code>・<code>thread::sleep</code>、<code>mpsc::channel</code>・<code>send</code>・<code>recv</code>、<code>Arc::new</code>・<code>Arc::clone</code>・<code>Mutex::new</code>・<code>lock</code></td></tr>
+          <tr><td>出力</td><td><code>println!</code>・<code>print!</code>・<code>format!</code>・<code>panic!</code>・<code>write!</code>、書式は <code>{}</code>・<code>{:?}</code>・<code>{:#?}</code>・<code>{name}</code></td></tr>
+          <tr><td>まだ使えないもの</td><td><code>while let</code>、<code>match</code> のガード（<code>n if n &gt; 3</code>）・<code>1 | 2</code>・範囲（<code>3..=5</code>）のパターン、書式の幅と桁（<code>{:5}</code>・<code>{:.2}</code>）、<code>vec![0; n]</code>、多くの標準のメソッド（<code>sort</code>・<code>contains</code>・<code>swap</code>・<code>abs</code>・<code>sqrt</code>・<code>trim</code>・<code>to_uppercase</code>・<code>is_some</code> など）、引数の <code>&amp;Vec&lt;T&gt;</code>・<code>&amp;mut [T]</code> を添字で読み書きすること、<code>static</code>、<code>thread::scope</code>、モジュール、入力（<code>std::io</code>）、async／await、<code>unsafe</code>、マクロの定義。多くは「〜は、まだ扱えません」というエラーになります</td></tr>
+        </tbody>
+      </table>
+      <p>本物の Rust と違うところがあります。</p>
+      <ul>
+        <li>エラーのメッセージは、初学者向けの日本語の説明のあとに、本物の <code>rustc</code> と同じ英語の文面（<code>error[E0502]: …</code> のようにエラーの番号つき）を続けます。英語表示のときは、本物と同じ文面だけです。本物の <code>rustc</code> はエラーをまとめて表示しますが、RsVisualizer は最初の 1 つだけを表示します</li>
+        <li>使っていない変数などの警告（<code>warning: unused variable</code>）は表示しません。警告があっても実行します</li>
+        <li><code>HashMap</code> を <code>for</code> で回す順・<code>{:?}</code> で表示する順は、入れた順です（本物の Rust では、実行するたびに順が変わります。順に頼らないプログラムを書いてください）</li>
+        <li>スレッドは同時には動きません。<code>main</code> などが待つ所（<code>join</code>・<code>recv</code>）で、待つ相手のスレッドをその場で最後まで動かします（本物は、いくつも同時に動くので、出力の順が毎回変わることがあります）。<code>thread::sleep</code> は本当には待ちません。スレッドどうしが互いを待ち合う形は「まだ扱えません」になります</li>
+        <li>ビューでは、アドレスの数ではなく矢印で、参照やポインタがどこを指しているかを見せます</li>
+      </ul>
+      <p>関数の呼び出しが深くなりすぎると「関数の呼び出しが深くなりすぎたため停止しました（再帰が止まっていない可能性があります）」という実行時エラーになります（本物の Rust では、スタックがあふれて <code>stack overflow</code> で止まります）。</p>
+
+      <h3>共有されたリンクから開いたとき</h3>
+      <p>授業や教材で配られた、特定のコードを開くリンクから RsVisualizer を開くと、そのコードが読み込まれた状態で始まります。このときサンプル選択には、組み込みのサンプルの代わりに、リンク先のコードだけが並びます（コードが1つだけのときは選択できません）。</p>
+    </section>
+
+    
+    <section id="mode">
+      <h2>3. 編集モードと実行モード</h2>
+      <table>
+        <thead><tr><th>ボタン</th><th>説明</th></tr></thead>
+        <tbody>
+          <tr><td><strong>✏ 編集</strong></td><td>編集モードにします。コードを自由に書き換えられます。サンプル選択でコードを切り替えられるのもこのモードです</td></tr>
+          <tr><td><strong>▶ 実行</strong></td><td>コードを実行して実行モードにします。プログラムは最後まで一気に実行され、その過程がすべて記録されます。そのうえで、ステップ実行のボタンで<strong>好きな時点に進んだり戻ったり</strong>して、その時点の様子を見ることができます</td></tr>
+        </tbody>
+      </table>
+      <p>コードを書き換えたら、もう一度「実行」を押すと、書き換えたコードで実行し直します。</p>
+
+      <h3>エラーが出たとき</h3>
+      <p>コードに誤りがあると、コードの下にエラーメッセージが表示されます。本物の Rust と同じく、実行する前に見つかる誤り（コンパイルエラー）と、実行している途中で起きる誤り（panic）があります。Rust では、<strong>所有権と借用の規則を破るコードも、実行する前にコンパイルエラーになります</strong>。</p>
+      <table class="nowrap-first">
+        <thead><tr><th>バッジ</th><th>どんなときか</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Compile Error</strong>（コンパイルエラー）</td><td>実行する前に見つかる誤り。型が合わない（<code>E0308</code>）、move した値を使った（<code>E0382</code>）、借りている間に変えた（<code>E0502</code>・<code>E0499</code>）、<code>mut</code> のない変数に代入した（<code>E0384</code>）、ぶら下がった参照（<code>E0597</code>・<code>E0106</code>）、<code>match</code> の漏れ（<code>E0004</code>）など。どの行の、どの借用とぶつかったかを日本語で説明し、そのあとに本物の <code>rustc</code> の文面が続きます。実行されないので、ステップ実行はできません</td></tr>
+          <tr><td><strong>Runtime Error</strong>（実行時エラー）</td><td>実行している途中で panic が起きた。配列・<code>Vec</code> の添字が範囲の外（<code>index out of bounds</code>）、整数のオーバーフロー（<code>attempt to add with overflow</code>）、0 で割った、<code>None</code> や <code>Err</code> に <code>unwrap</code> した、<code>RefCell</code> を借りている間にもう一度 <code>borrow_mut</code> した（<code>already borrowed</code>）、<code>panic!</code> を呼んだ、など。メッセージのあとに、本物と同じ <code>thread 'main' panicked at src/main.rs:行:列:</code> が続きます。エラーが起きる直前までは、ステップ実行で様子をたどれます</td></tr>
+        </tbody>
+      </table>
+      <div class="view-grid">
+        <figure>
+          <img src="manual/ja/error-borrow.png" alt="3 行目で v を & で借りたまま、4 行目で v.push(4) をしているため、Compile Error のバッジと、借用の説明・error[E0502] の文面が表示されている" loading="lazy" style="max-width: min(380px, 100%)" />
+          <figcaption>コンパイルエラーの表示（借りている間に変えた。<code>E0502</code>）</figcaption>
+        </figure>
+        <figure>
+          <img src="manual/ja/error-panic.png" alt="for の範囲が 0..=3 のため、v[3] を読む 5 行目で、Runtime Error のバッジと「配列の添字が範囲の外です」というメッセージが表示されている" loading="lazy" style="max-width: min(380px, 100%)" />
+          <figcaption>実行時エラーの表示（添字が範囲の外）</figcaption>
+        </figure>
+      </div>
+      <p>書き方の誤り（<code>;</code> の書き忘れなど）や、RsVisualizer でまだ使えない書き方は、「N 行目の「…」は、まだ扱えません」と表示されます。どちらの場合も、その行の辺りを見直してください。</p>
+      <p>実行が <strong>50,000 ステップ</strong>を超えると、ループが終わらないなどの可能性があるため、そこで実行を止めて実行時エラーにします。止まった時点までは、ステップ実行で様子をたどれます。</p>
+    </section>
+
+    
+    <section id="step">
+      <h2>4. ステップ実行</h2>
+      <p>実行モードでは、画面上部のボタンでプログラムの実行を<strong>1ステップずつ進めたり戻したり</strong>できます。どれくらい細かく進むかが違う4種類のボタンがあり、それぞれに「戻る」と「進む」があります。</p>
+      <figure>
+        <img src="manual/ja/step-controls.png" alt="ステップ実行のボタン列。先頭・末尾、関数、人、文、式の各ボタンとスライダー、ステップ数の表示" loading="lazy" />
+        <figcaption>ステップ実行のボタン（左から 先頭へ・末尾へ・関数・人・文・式、スライダー、ステップ数）</figcaption>
+      </figure>
+
+      <h3>4種類の細かさ</h3>
+      <table class="nowrap-first">
+        <thead><tr><th>ボタン</th><th>細かさ</th><th>1回押すと</th></tr></thead>
+        <tbody>
+          <tr><td>◀ 式 ／ ▶ 式</td><td>いちばん細かい</td><td>式を1つ評価するごとに進みます。<code>a[j] &gt; a[j + 1]</code> なら、<code>a[j]</code> の値、<code>a[j + 1]</code> の値、比較の結果、というように部分ごとに止まります。式がどういう順番で計算されるかを確かめたいときに使います</td></tr>
+          <tr><td>◁ 人 ／ ▷ 人</td><td>ふつう（<strong>まずはこれがおすすめ</strong>）</td><td>変数への代入、if の条件判定、ループの条件判定、<code>match</code> の当てはまった腕、関数の呼び出し、スコープの終わりの解放（drop）など、<strong>人が紙でトレースするときに書き留めるような「意味のある変化」</strong>ごとに進みます</td></tr>
+          <tr><td>◀◀ 文 ／ ▶▶ 文</td><td>粗い</td><td>文（1行の命令）ごとに進みます。文の中の細かい計算は飛ばします</td></tr>
+          <tr><td>⏪ 関数 ／ ⏩ 関数</td><td>いちばん粗い</td><td>関数に入る・関数から戻るところまで一気に進みます。再帰の呼び出しの流れを大まかに追いたいときに使います</td></tr>
+        </tbody>
+      </table>
+      <p class="tip">迷ったら「▷ 人」で進めてみてください。もっと細かく見たいところだけ「▶ 式」、ループや関数を早送りしたいときは「▶▶ 文」や「⏩ 関数」を使うと効率よく追えます。</p>
+
+      <h3>そのほかの操作</h3>
+      <table>
+        <thead><tr><th>操作</th><th>説明</th></tr></thead>
+        <tbody>
+          <tr><td>⏮</td><td>先頭（実行開始の時点）に戻ります</td></tr>
+          <tr><td>⏭</td><td>末尾（実行が終わった時点）に進みます</td></tr>
+          <tr><td>スライダー</td><td>つまみをドラッグすると、好きな時点に一気に移動できます</td></tr>
+          <tr><td>ステップ数（例: <code>186 / 819</code>）</td><td>全体のうち今何番目のステップにいるか（いちばん細かい「式」の単位で数えた数）です</td></tr>
+        </tbody>
+      </table>
+
+      <h3>キーボードでの操作</h3>
+      <p>次のキーでも操作できます（大文字は <kbd>Shift</kbd> を押しながら）。</p>
+      <table>
+        <thead><tr><th>操作</th><th>戻る</th><th>進む</th></tr></thead>
+        <tbody>
+          <tr><td>式</td><td><kbd>←</kbd> または <kbd>b</kbd></td><td><kbd>→</kbd> または <kbd>n</kbd></td></tr>
+          <tr><td>人</td><td><kbd>H</kbd></td><td><kbd>h</kbd></td></tr>
+          <tr><td>文</td><td><kbd>V</kbd></td><td><kbd>v</kbd></td></tr>
+          <tr><td>関数</td><td><kbd>F</kbd></td><td><kbd>f</kbd></td></tr>
+          <tr><td>先頭へ／末尾へ</td><td><kbd>Home</kbd></td><td><kbd>End</kbd></td></tr>
+        </tbody>
+      </table>
+      <p><kbd>1</kbd>〜<kbd>9</kbd> のキーで、左から1〜9番目の可視化ビューのタブに切り替えることもできます。</p>
+    </section>
+
+    
+    <section id="highlight">
+      <h2>5. コードのハイライト</h2>
+      <p>実行モードでは、左側のコードに、今どこを実行しているかが3種類の印で表示されます。</p>
+      <table>
+        <thead><tr><th>印</th><th>意味</th></tr></thead>
+        <tbody>
+          <tr><td><span class="hl hl-line">青い帯</span>（行の左に青い線）</td><td>今実行している<strong>行</strong></td></tr>
+          <tr><td><span class="hl hl-expr">オレンジの背景</span></td><td>今評価している<strong>式</strong>の範囲</td></tr>
+          <tr><td><span class="hl hl-call">紫の破線の下線</span></td><td>関数の中を実行しているとき、<strong>その関数を呼び出した式</strong>（呼び出し元）</td></tr>
+        </tbody>
+      </table>
+      <div class="view-grid">
+        <figure>
+          <img src="manual/ja/code-highlight-line.png" alt="配列のバブルソートのコード。実行中の行が青い帯で、評価中の式がオレンジでハイライトされている" loading="lazy" />
+          <figcaption>実行中の行（青い帯）と、評価中の式（オレンジ）</figcaption>
+        </figure>
+        <figure>
+          <img src="manual/ja/code-highlight-call.png" alt="再帰の関数 fib のコード。条件式がオレンジ、呼び出し元の fib(n - 1) に紫の破線" loading="lazy" />
+          <figcaption>条件式を評価中（オレンジ）。この <code>fib</code> は <code>fib(n - 1)</code> から呼び出された（紫の破線）</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    
+    <section id="views">
+      <h2>6. 可視化ビュー</h2>
+      <p>画面右側では、プログラムの動きをさまざまな形で見ることができます。上部のタブで12種類のビューを切り替えられます。目的によって分かりやすいビューは違うので、いろいろ試して自分に合った見方を探してみてください。</p>
+      <ul>
+        <li>コードの内容によっては使えないビューがあり、そのタブはグレーで表示されます（たとえば、main のほかに関数を呼んでいないコードでは「置換」は使えません）。</li>
+        <li>最後に見ていたタブは、次に開いたときにも選ばれた状態になります。</li>
+      </ul>
+
+      <h3>値の書き方</h3>
+      <p>ビューでは、Rust の値を、おおむね <code>{:?}</code> で表示したときの書き方で表示します。</p>
+      <table>
+        <thead><tr><th>値</th><th>表示</th></tr></thead>
+        <tbody>
+          <tr><td>数・文字・真偽値</td><td><code>10</code>・<code>1.5</code>・<code>'a'</code>・<code>true</code></td></tr>
+          <tr><td>文字列</td><td><code>"hello"</code>。<code>String</code> は、メモリのビューでは <code>len</code>・<code>cap</code>・<code>ptr</code> の 3 つのマスで描き、<code>ptr</code> からヒープの文字の並びへ矢印を引きます</td></tr>
+          <tr><td>配列・<code>Vec</code>・タプル</td><td><code>[3, 5, 8]</code>・<code>(1, 'a')</code></td></tr>
+          <tr><td>構造体・列挙型</td><td><code>Rectangle { width: 30, height: 50 }</code>・<code>Some(5)</code>・<code>None</code>・<code>Ok(3)</code>・<code>Cons(1, Cons(2, Nil))</code></td></tr>
+          <tr><td>参照</td><td>指している先の値（<code>&amp;String s = "hello"</code>）。メモリのビューでは、指している変数・箱への矢印で示します</td></tr>
+          <tr><td>move した変数</td><td><code>moved</code>。持ち主が移り、もう使えない変数です</td></tr>
+          <tr><td>型</td><td>コールスタック・メモリのビューでは、<code>i32 x</code>・<code>String s</code>・<code>Vec&lt;i32&gt; v</code>・<code>&amp;String s</code>・<code>Rc&lt;List&gt; a</code> のように、型と一緒に書きます。<code>let x = 5;</code> のように型を書かなかったときも、Rust が決めた型（<code>i32</code>）で表示します</td></tr>
+        </tbody>
+      </table>
+
+      <h3>ビューの分類</h3>
+      <p>12種類のビューは、<strong>何を見るか</strong>と<strong>時間をどう見せるか</strong>の2つの観点で整理できます。</p>
+      <p><strong>何を見るか</strong>は、次の3種類に分かれます。</p>
+      <ul>
+        <li><strong>状態</strong>：ある時点でプログラムが持っている値（変数の値、呼び出し中の関数、メモリの中身）</li>
+        <li><strong>振る舞い</strong>：プログラムが時間とともにどう進むか（式が計算される順番、文が実行される順番・回数、関数が呼び出される順番）。式・文・関数は、<a href="#step">ステップ実行</a>の「式」「文」「関数」の細かさに対応しています</li>
+        <li><strong>配列・オブジェクト</strong>：いくつもの値をまとめて持つデータ（Rust では配列・<code>Vec</code>・構造体・列挙型）</li>
+      </ul>
+      <p><strong>時間をどう見せるか</strong>は、次の2種類です。</p>
+      <ul>
+        <li><strong>その時点を見るビュー</strong>（アニメーション型）：ステップ実行で今いる1時点の様子だけを表示し、ステップを進めるたびに表示が変わります</li>
+        <li><strong>経過をまとめて見るビュー</strong>（タイムライン型）：画面の縦または横を時間の流れにして、実行の経過をまとめて表示します。今いる時点は強調表示されます</li>
+      </ul>
+      <table>
+        <thead><tr><th colspan="2">何を見るか</th><th>その時点を見る</th><th>経過をまとめて見る</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="3"><strong>状態</strong></td><td>変数の値</td><td>変数</td><td>実行トレース</td></tr>
+          <tr><td>呼び出し中の関数</td><td>コールスタック</td><td>ライフタイム</td></tr>
+          <tr><td>メモリの中身</td><td>メモリ</td><td>—</td></tr>
+          <tr><td rowspan="3"><strong>振る舞い</strong></td><td>式の計算</td><td>式評価</td><td>置換</td></tr>
+          <tr><td>文の実行</td><td>制御フロー</td><td>ヒートマップ</td></tr>
+          <tr><td>関数の呼び出し</td><td>呼び出しツリー</td><td>—</td></tr>
+          <tr><td rowspan="2"><strong>配列・オブジェクト</strong></td><td>配列</td><td>配列</td><td>実行トレース</td></tr>
+          <tr><td>構造体と参照のつながり</td><td>オブジェクト</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <p class="tip">同じものを「その時点」と「経過」の両方で見比べると理解が深まります。たとえばループの中で変数の値がどう変わるかは、「変数」でその時点の値を確かめつつ、「実行トレース」で1回目・2回目…の値を並べて見ると分かりやすくなります。</p>
+
+      <h3>状態を見るビュー</h3>
+      <table>
+        <thead><tr><th>タブ</th><th>見せ方</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td><strong>変数</strong></td><td>その時点</td><td>コードの各行（縦）× 変数（横）の表です。各行を最後に実行したときの変数の値が表示され、前のステップから変わった値はオレンジの太字になります。列の表示／非表示の切り替えや、ドラッグでの並べ替えもできます</td></tr>
+          <tr><td><strong>実行トレース</strong></td><td>経過</td><td>代入や条件判定などが起きたステップを、実行した順に上から一覧で表示します。各ステップの変数の値と、条件式が真・偽のどちらだったかが分かります。配列・<code>Vec</code> を使うコードでは、各ステップの配列と、<code>i</code> や <code>j</code> が指している位置の小さな図も並ぶので、ループの回ごとの変化を比べられます</td></tr>
+          <tr><td><strong>コールスタック</strong></td><td>その時点</td><td>今の時点のすべての変数の値を、呼び出し中の関数ごとに分けて、型と一緒に表示します。関数の中では、呼び出しごとに別の変数があることが分かります。プログラムが終わった時点では、<code>main</code> も終わっているので、何も表示されません</td></tr>
+          <tr><td><strong>ライフタイム</strong></td><td>経過</td><td>横を時間、縦を関数の呼び出しの深さとして、それぞれの関数の呼び出しがいつ始まっていつ終わったかを帯で表示します。帯には関数名と引数、その呼び出しの変数の値が書かれています。縦の破線が今の時点です（Rust の「ライフタイム」（<code>'a</code>）とは別のものです）</td></tr>
+          <tr><td><strong>メモリ</strong></td><td>その時点</td><td>左の <strong>STACK</strong> に、呼び出し中の関数ごとの変数を、右の <strong>HEAP</strong> に、<code>String</code>・<code>Vec</code>・<code>Box</code>・<code>Rc</code> などがヒープに置いた値を描きます。<strong>参照とポインタは、指している変数・箱への矢印</strong>で示します。文字列リテラル（<code>"b"</code>）は、プログラムに埋め込まれた値なので <strong>STATIC</strong> に描きます。所有権の動き（下の表）を見るのに向いています</td></tr>
+        </tbody>
+      </table>
+      <div class="view-grid">
+        <figure><img src="manual/ja/view-trace.png" alt="変数ビュー。行番号とコードの冒頭が縦に、変数が横に並んだ表" loading="lazy" /><figcaption>変数</figcaption></figure>
+        <figure><img src="manual/ja/view-exectrace.png" alt="実行トレースビュー。ステップごとに行番号、コード、配列の図、変数の値が並ぶ表" loading="lazy" /><figcaption>実行トレース</figcaption></figure>
+        <figure><img src="manual/ja/view-callstack.png" alt="コールスタックビュー。fib の呼び出しごとのフレームに変数 n の値が型と一緒に表示されている" loading="lazy" /><figcaption>コールスタック</figcaption></figure>
+        <figure><img src="manual/ja/view-lifetime.png" alt="ライフタイムビュー。横が時間、縦が呼び出しの深さで、fib の各呼び出しが帯として積み重なっている" loading="lazy" /><figcaption>ライフタイム</figcaption></figure>
+      </div>
+
+      <h4>所有権と借用のメモリの見方</h4>
+      <table>
+        <thead><tr><th>コード</th><th>メモリのビューで起きること</th></tr></thead>
+        <tbody>
+          <tr><td><code>let s1 = String::from("hello");</code></td><td>STACK の <code>s1</code> に <code>len 5</code>・<code>cap 5</code>・<code>ptr</code> のマスが描かれ、<code>ptr</code> から HEAP の文字の並び（<code>str[5]</code>）へ矢印が引かれます。HEAP の箱の下の帯は、その箱の持ち主の変数です</td></tr>
+          <tr><td><code>let s2 = s1;</code>（move）</td><td>ヒープの文字は写されず、持ち主が <code>s2</code> に移ります。<code>s1</code> は <code>moved</code> になり、もう使えません（使うと <code>E0382</code> のコンパイルエラー）。<code>clone()</code> すると、HEAP に別の箱が作られます。整数のような <code>Copy</code> の型は、値が写されます</td></tr>
+          <tr><td><code>calculate_length(&amp;s1)</code>（借用）</td><td>呼ばれた関数のフレームの <code>s</code> から、<code>main</code> の <code>s1</code> へ矢印が引かれます。持ち主は <code>s1</code> のままです</td></tr>
+          <tr><td>スコープの終わりの <code>}</code></td><td>持ち主の変数がスコープを出ると、その値が解放（drop）され、HEAP の箱が消えます。<code>impl Drop</code> を書いた型は、そこで <code>drop</code> が呼ばれます</td></tr>
+          <tr><td><code>v.push(9)</code>（<code>Vec</code>）</td><td><code>len</code> が <code>cap</code> を超えると、大きな新しい箱が作られ、要素が写されて、<code>ptr</code> の矢印の先が新しい箱に移ります。古い箱を指す参照が残っているとコンパイルエラー（<code>E0502</code>）になるのは、このためです</td></tr>
+        </tbody>
+      </table>
+      <div class="view-grid">
+        <figure><img src="manual/ja/view-memory-move.png" alt="メモリビュー。s1 が moved になり、s2 の ptr から HEAP の str[5] へ矢印が引かれている" loading="lazy" /><figcaption>move（サンプル「16 move と clone と Copy」。<code>s1</code> は <code>moved</code>、ヒープの文字の持ち主は <code>s2</code>）</figcaption></figure>
+        <figure><img src="manual/ja/view-memory-refs.png" alt="メモリビュー。calculate_length のフレームの &amp;String s から、main の s1 へ矢印が引かれている" loading="lazy" /><figcaption>借用（サンプル「18 参照と借用」。<code>s</code> が <code>main</code> の <code>s1</code> を指す）</figcaption></figure>
+        <figure><img src="manual/ja/view-memory-vec.png" alt="メモリビュー。Vec v と w の len・cap・ptr から HEAP の配列へ矢印、&amp;i32 third から w の要素へ矢印" loading="lazy" /><figcaption><code>Vec</code>（サンプル「28 Vec」。<code>third</code> は <code>w</code> の要素を指す）</figcaption></figure>
+        <figure><img src="manual/ja/view-memory-drop.png" alt="メモリビュー。c と v が moved、d だけが残り、コンソールに Dropping CustomSmartPointer の行が並んでいる" loading="lazy" /><figcaption><code>Drop</code>（サンプル「53 Drop の実装と落とす順」。落とすたびに <code>drop</code> が出力する）</figcaption></figure>
+      </div>
+
+      <h4>スマートポインタの見方</h4>
+      <ul>
+        <li><strong><code>Box&lt;T&gt;</code></strong>：値は HEAP の箱に置かれ、変数から矢印で指します。再帰する型（Cons リスト）は、箱が矢印で次々につながります</li>
+        <li><strong><code>Rc&lt;T&gt;</code></strong>：HEAP の箱に、指している数（<code>strong</code>）と値（<code>value</code>）が書かれます。<code>Rc::clone</code> で同じ箱を指す矢印が増え、<code>strong</code> が増えます。指す変数がスコープを出ると <code>strong</code> が減り、0 になると箱が消えます</li>
+        <li><strong><code>RefCell&lt;T&gt;</code></strong>：値と、今の借用の様子（<code>borrow</code>。<code>0</code> は借りていない、<code>1</code> などは <code>borrow</code> の数、<code>mut</code> は <code>borrow_mut</code> 中）が書かれます。<code>borrow_mut</code> の間にもう一度借りると、実行時に panic になります（サンプル「59 RefCell の借用の決まりを破る」）</li>
+      </ul>
+      <div class="view-grid">
+        <figure><img src="manual/ja/view-memory-box.png" alt="メモリビュー。Box b から HEAP の 5 へ、list から Cons の箱へ、箱どうしが矢印でつながって Nil まで続く" loading="lazy" /><figcaption><code>Box</code>（サンプル「48 Box&lt;T&gt; と再帰する型」）</figcaption></figure>
+        <figure><img src="manual/ja/view-memory-rc.png" alt="メモリビュー。HEAP の Rc の箱に strong 2 と value が書かれ、a と b の中から同じ箱へ矢印が引かれている" loading="lazy" /><figcaption><code>Rc</code>（サンプル「54 Rc で共有する Cons リスト」。<code>strong</code> が 2）</figcaption></figure>
+        <figure><img src="manual/ja/view-memory-refcell.png" alt="メモリビュー。RefCell の borrow と value のマス、Rc&lt;RefCell&lt;i32&gt;&gt; の箱、文字列リテラルの STATIC が描かれている" loading="lazy" /><figcaption><code>RefCell</code>（サンプル「55 RefCell と実行時の借用」。<code>borrow</code> が <code>mut</code> の所は借用中）</figcaption></figure>
+      </div>
+
+      <h4>スレッドの見方</h4>
+      <p><code>thread::spawn</code> を使うと、実行の流れが複数になります。ビューは、どのスレッドが動いているかを次のように見せます。</p>
+      <ul>
+        <li><strong>コールスタック</strong>：上に動いているスレッド（<code>thread 2 · &lt;unnamed&gt;</code> など）の見出しとフレーム、下にほかのスレッドのカード（待っている所。<code>waiting: recv · line 12</code> など）。見出しの横の「<strong>この流れだけ進む</strong>」を入れると、どのステップのボタンでも、そのスレッドの所だけに止まります</li>
+        <li><strong>メモリ</strong>：STACK は、スレッドごとの段に分かれます（動いているスレッドの段は太い枠）。待っているスレッドの段には、待っている所（<code>12 行目で待っている（recv）</code> など）と、その変数が描かれます。チャネルは HEAP の <code>channel</code> の箱で、送ってまだ受け取っていない値が中に並びます。<code>Arc</code> の箱には <code>strong</code> と、<code>Mutex</code> の値が書かれ、<code>lock</code> している間は <code>borrow</code> が <code>mut</code> になります</li>
+        <li><strong>ライフタイム</strong>：スレッドごとにレーンを分けます。動いていない間の帯は薄くなります</li>
+      </ul>
+      <div class="view-grid">
+        <figure><img src="manual/ja/view-callstack-threads.png" alt="コールスタックビュー。上に thread 2 の見出しと「この流れだけ進む」の切り替え、クロージャのフレーム、下に recv で待っている main のカード" loading="lazy" /><figcaption>コールスタック（サンプル「61 mpsc のチャネル」。スレッドが動き、<code>main</code> は <code>recv</code> で待っている）</figcaption></figure>
+        <figure><img src="manual/ja/view-memory-channel.png" alt="メモリビュー。main の段（12 行目で待っている）と thread 2 の段があり、rx と tx から HEAP の channel の箱へ矢印が引かれている" loading="lazy" /><figcaption>メモリ（スレッドごとの段。<code>tx</code> と <code>rx</code> が同じチャネルを指す）</figcaption></figure>
+        <figure><img src="manual/ja/view-lifetime-threads.png" alt="ライフタイムビュー。main・thread 2・thread 3 のレーンに分かれて帯が並ぶ" loading="lazy" /><figcaption>ライフタイム（スレッドごとのレーン）</figcaption></figure>
+        <figure><img src="manual/ja/view-memory-mutex.png" alt="メモリビュー。main と thread 11 の段の counter から、HEAP の Arc の箱へ矢印。箱の中は strong 2 と、borrow mut・value 9" loading="lazy" /><figcaption>メモリ（サンプル「62 Mutex&lt;T&gt; と Arc&lt;T&gt;」。<code>lock</code> している間）</figcaption></figure>
+      </div>
+
+      <h3>振る舞いを見るビュー</h3>
+      <table>
+        <thead><tr><th>タブ</th><th>見せ方</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td><strong>式評価</strong></td><td>その時点</td><td>今計算している1行の式が、部分ごとに値に置き換わりながら最終的な値になるまでの過程を表示します。オレンジは直前に置き換わった部分、青の太字は次に計算される部分です。<code>&amp;&amp;</code> や <code>||</code> で計算が省略された部分は、元の式のまま残ります</td></tr>
+          <tr><td><strong>置換</strong></td><td>経過</td><td>再帰の呼び出しを、<code>fib(5)</code> → <code>fib(4) + fib(3)</code> → … のように、関数の呼び出しをその結果の式に置き換えながら展開していく過程を、上から順に表示します</td></tr>
+          <tr><td><strong>制御フロー</strong></td><td>その時点</td><td>関数ごとに、if の真／偽を左右の列に分け、ループの本体を字下げしたフローチャートで、今実行している行を強調します。各行の「×N」は実行全体で通った回数で、一度も実行されなかった行はグレーになります</td></tr>
+          <tr><td><strong>ヒートマップ</strong></td><td>経過</td><td>各行が何回実行されたかを、色の濃さと「今までの回数 / 全体の回数」で表示します。右側の点の並びは各行がいつ実行されたかを表し、ループで何度も実行される行がひと目で分かります</td></tr>
+          <tr><td><strong>呼び出しツリー</strong></td><td>その時点</td><td>関数の呼び出しを木の形で表示します。各ノードに引数と戻り値が書かれ、灰色の破線は未呼び出し、青の太線は実行中、緑は完了した呼び出しです。左下の <code>cost</code> は、そのノードから下にある呼び出しの数（自分自身を含む）です</td></tr>
+        </tbody>
+      </table>
+      <div class="view-grid">
+        <figure><img src="manual/ja/view-exprtrace.png" alt="式評価ビュー。式の部分が値に置き換わっていく様子が行ごとに表示されている" loading="lazy" /><figcaption>式評価</figcaption></figure>
+        <figure><img src="manual/ja/view-subst.png" alt="置換ビュー。fib(5) が fib(4) + fib(3)、…と展開されていく" loading="lazy" /><figcaption>置換</figcaption></figure>
+        <figure><img src="manual/ja/view-controlflow.png" alt="制御フロービュー。if の真／偽が左右の列に分かれ、ループの本体が字下げされたフローチャート" loading="lazy" /><figcaption>制御フロー</figcaption></figure>
+        <figure><img src="manual/ja/view-heatmap.png" alt="ヒートマップビュー。各行の実行回数と色の濃さ、実行タイミングの点が表示されている" loading="lazy" /><figcaption>ヒートマップ</figcaption></figure>
+        <figure><img src="manual/ja/view-calltree.png" alt="呼び出しツリービュー。fib(5) を根として、fib(4) と fib(3)…と枝分かれした木" loading="lazy" /><figcaption>呼び出しツリー</figcaption></figure>
+      </div>
+
+      <h4>イテレーターの遅延評価の見方</h4>
+      <p>Rust のイテレーターのアダプター（<code>map</code>・<code>filter</code> など）は、書いた行ではまだ何もしません。<code>collect</code> や <code>for</code> で値を取り出すときに、要素が 1 つずつ <code>map</code> → <code>filter</code> の順に流れます（遅延評価）。「実行トレース」で見ると、<code>map</code> の行ではクロージャが呼ばれず（変数は <code>{ iter: {…}, f: main::{closure#1} }</code> のようなイテレーターの値のまま）、<code>collect</code> の所で <code>map</code> と <code>filter</code> のクロージャが交互に呼ばれていることが分かります。</p>
+      <figure><img src="manual/ja/view-exectrace-lazy.png" alt="実行トレースビュー。map の行の後で map のクロージャはまだ呼ばれず、collect の所で map 1、filter 2、map 2、filter 4 と交互に並ぶ" loading="lazy" /><figcaption>実行トレース（サンプル「47 アダプター」。<code>map</code> と <code>filter</code> が 1 要素ずつ交互に動く）</figcaption></figure>
+
+      <h3>配列・オブジェクトを見るビュー</h3>
+      <table>
+        <thead><tr><th>タブ</th><th>見せ方</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td><strong>配列</strong></td><td>その時点</td><td>配列・<code>Vec</code> の要素をマス目で表示します。値の大きさによってマスの色が変わります。<code>i</code> や <code>j</code> のように添字として使われている変数は、どの要素を指しているかがマスの下に表示されます。表示する配列は上のボタンで選べます。配列の経過をまとめて見るには「実行トレース」を使います</td></tr>
+          <tr><td><strong>オブジェクト</strong></td><td>その時点</td><td>構造体・列挙型の値が、<code>Box</code> などでどうつながっているかをグラフで表示します。連結リストや木構造の確認に向いています</td></tr>
+        </tbody>
+      </table>
+      <div class="view-grid">
+        <figure><img src="manual/ja/view-colorbox.png" alt="配列ビュー。配列の要素がマス目で表示されている" loading="lazy" /><figcaption>配列</figcaption></figure>
+        <figure><img src="manual/ja/view-objgraph.png" alt="オブジェクトビュー。Cons リストの箱が矢印でつながり、Nil まで続いている" loading="lazy" /><figcaption>オブジェクト（サンプル「48 Box&lt;T&gt; と再帰する型」）</figcaption></figure>
+      </div>
+      <p>タブの並び順は上の分類とは異なります（左から コールスタック・変数・実行トレース・置換・式評価・配列・ヒートマップ・呼び出しツリー・ライフタイム・制御フロー・メモリ・オブジェクト）。この分類の考え方は、論文「プログラムの動作を複数のビューで可視化するプログラム実行環境の提案」（田中・上田、IS-26-049）の表1に基づきます。</p>
+
+      <h3 id="rustlike">Rust らしいところを見る</h3>
+      <p>Rust の特徴的な考え方は、次のサンプル・ビューで確かめられます。</p>
+      <table>
+        <thead><tr><th>考え方</th><th>見るもの</th></tr></thead>
+        <tbody>
+          <tr><td>所有権</td><td>メモリのビューで、move で持ち主が移る所・スコープの終わりで解放される所（サンプル「15」「16」「17」「53」）。move した値を使うと <code>E0382</code></td></tr>
+          <tr><td>借用と参照の規則</td><td>メモリのビューの矢印（「18」「19」）。借りている間に変えると <code>E0502</code>・<code>E0499</code>。<code>RefCell</code> は同じ規則を実行時に確かめる（「55」「59」）</td></tr>
+          <tr><td>ライフタイム</td><td>ライフタイムの注釈の書き方（「39」「40」「43」）。スコープを出た値を指す参照（ぶら下がった参照）を作ると <code>E0597</code>、注釈が要るのに書かないと <code>E0106</code> のコンパイルエラー</td></tr>
+          <tr><td>null がなく <code>Option</code></td><td><code>Some</code>／<code>None</code> と <code>match</code>（「26」）。<code>None</code> の腕を書き忘れると <code>E0004</code></td></tr>
+          <tr><td>例外がなく <code>Result</code></td><td><code>Ok</code>／<code>Err</code>・<code>?</code> で早く戻る所を、コールスタックとステップ実行で（「31」「32」「64」「57」）</td></tr>
+          <tr><td>データを持つ列挙型</td><td>列挙子ごとに違うデータと、漏れのない <code>match</code>（「25」「27」）</td></tr>
+          <tr><td>トレイト</td><td>トレイトの実装・トレイト境界・<code>dyn Trait</code>（「37」「38」「42」「56」「58」）</td></tr>
+          <tr><td>ゼロコスト抽象化</td><td>イテレーターの遅延評価を実行トレースで（「46」「47」「51」）</td></tr>
+          <tr><td>不変が既定</td><td><code>mut</code> のない変数に代入すると <code>E0384</code>、<code>mut</code> のない値を <code>&amp;mut</code> で借りると <code>E0596</code>（「03」）</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    
+    <section id="other">
+      <h2>7. その他の機能</h2>
+      <table>
+        <thead><tr><th>ボタン</th><th>説明</th></tr></thead>
+        <tbody>
+          <tr><td>右上の <strong>?</strong></td><td>この使い方のページを開きます（表示言語に合わせて日本語版／英語版）</td></tr>
+          <tr><td>右上の <strong>EN</strong> ／ <strong>日</strong></td><td>ボタンやタブの表示とエラーメッセージを英語／日本語に切り替えます。英語のエラーメッセージは、本物の <code>rustc</code> と同じ文面です。初めて開いたときは、ブラウザの言語が日本語なら日本語、それ以外なら英語で表示します</td></tr>
+          <tr><td>右上の <strong>⚙</strong></td><td>ライトテーマ（明るい画面）とダークテーマ（暗い画面）を切り替えられます。設定パネルの下にある「Session Log」は評価実験用の機能で、ふだんは使いません（記録はブラウザの中だけで行われ、JSON／CSV ファイルとして保存できます）</td></tr>
+        </tbody>
+      </table>
+      <p>テーマ・言語・左右の幅・コンソールの高さ・最後に見ていたタブはブラウザに保存され、次に開いたときもそのままになります。</p>
+    </section>
+
+    
+    <section id="trouble">
+      <h2>8. 困ったときは</h2>
+      <table>
+        <thead><tr><th>こんなとき</th><th>どうする</th></tr></thead>
+        <tbody>
+          <tr><td>ステップ実行のボタンが表示されない</td><td>編集モードになっています。「▶ 実行」を押してください。コンパイルエラーのときは、実行されないのでステップ実行はできません。エラーを直してから実行してください</td></tr>
+          <tr><td>サンプル選択が表示されない</td><td>実行モードになっています。「✏ 編集」を押してください</td></tr>
+          <tr><td>サンプル選択を押しても選べない</td><td>コードを1つだけ開くリンクから開いています。組み込みのサンプルを使うには、<a href="index.html">RsVisualizer のトップ</a>を開き直してください</td></tr>
+          <tr><td>「実行が 50,000 ステップを超えたので、止めました」と表示される</td><td>ループが終わらない、再帰が止まらない、などの可能性があります。止まった時点までステップ実行で様子をたどり、<code>loop</code> に <code>break</code> で抜ける道があるか、<code>while</code> の条件がいつか <code>false</code> になるかを確かめてください。処理の量が多いだけの場合は、扱うデータを小さくしてください</td></tr>
+          <tr><td>キーボードでステップ実行できない</td><td>コードの編集欄などの入力欄にカーソルがあると、キー入力はそちらに入ります。実行モードで画面のほかの場所を一度クリックしてから操作してください</td></tr>
+          <tr><td>タブがグレーで選べない</td><td>そのコードでは使えないビューです（main のほかに関数を呼んでいないコードの「置換」など）</td></tr>
+          <tr><td>「… を move することはできません」「借りていて…」と表示される</td><td>所有権・借用の規則に合わないコードです（本物の <code>rustc</code> でもコンパイルエラーです）。メッセージに、どの行で借りて、どの行でまだ使うかが書かれています。借用を最後に使った後に変える、<code>clone()</code> で写しを作る、などで直せます</td></tr>
+          <tr><td>「変数 x は mut を付けずに作ったので、値を変えられません」と表示される</td><td>Rust の変数は、既定では変えられません（本物の <code>error[E0384]</code>）。変えたい変数は <code>let mut x</code> と書いてください</td></tr>
+          <tr><td>「N 行目の「…」は、まだ扱えません」と表示される</td><td>書き方の誤り（<code>;</code> の書き忘れなど）か、RsVisualizer でまだ使えない書き方です。まずその行の書き方を見直し、正しければ、<a href="#code">「2. コードを用意する」</a>の「自分でコードを書く」の表を見て、別の書き方に直してください</td></tr>
+          <tr><td>画面が正しく表示されない</td><td>パソコンの最新のブラウザを使ってください。ページを再読み込みすると直ることがあります（スマートフォンでの利用は想定していません）</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>
