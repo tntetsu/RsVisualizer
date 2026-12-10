@@ -1,15 +1,77 @@
 # RsVisualizer
 
-Rust のプログラムの実行過程を、ステップごとに可視化する、プログラミング教育用の Web アプリです。
-変数・所有権と借用・ヒープの箱と矢印・スタック・スレッドなどを 12 種類のビューで見られます。
+> 🚀 **[Live Demo](https://tntetsu.github.io/RsVisualizer/)** — GitHub Pages でホスト中
 
-- サイト：https://tntetsu.github.io/RsVisualizer/
-- 使い方：https://tntetsu.github.io/RsVisualizer/manual.html（English: https://tntetsu.github.io/RsVisualizer/manual.en.html）
-- 扱う範囲：The Rust Programming Language の 3〜6・8〜10・13・15・16 章（所有権・借用・ライフタイム・`Option`・`Result`・トレイト・クロージャ・イテレーター・`Box`・`Rc`・`RefCell`・スレッドなど）
-- 実行の出力・panic・コンパイルのエラーは、本物の `rustc` と同じになるように確かめています。範囲の外の書き方は「まだ扱えません」と表示して止まります
+> [English README](README.en.md)
 
-このリポジトリには、公開用にビルドしたサイトだけを置いています。
+> 📖 **[使い方（利用者向けマニュアル）](https://tntetsu.github.io/RsVisualizer/manual.html)** — 画面右上の「?」ボタンからも開けます
+
+Rust のプログラムの実行過程をステップごとに可視化する、プログラミング教育用の Web アプリケーションです。JavaScript 版の [JSVisualizer](https://github.com/tntetsu/JSVisualizer)・Python 版の [PyVisualizer](https://github.com/tntetsu/PyVisualizer)・Java 版の [JavaVisualizer](https://github.com/tntetsu/JavaVisualizer)・C/C++ 版の [CppVisualizer](https://github.com/tntetsu/CppVisualizer)・Go 版の [GoVisualizer](https://github.com/tntetsu/GoVisualizer) と同じ画面・同じ **12 種類の可視化ビュー**で、Rust のプログラムを式・文・関数の呼び出しの各粒度でステップ実行できます。
+
+![RsVisualizer の実行画面](manual/ja/screen-run.png)
+
+ブラウザで開くだけで使えます（Rust のインストールは要りません）。コードはすべてブラウザの中で実行され、サーバーには送られません。
+
+サンプルは 64 本です。本（The Rust Programming Language）の章の順に並び、多くは本に出てくるプログラムをもとにしています。
+
+---
+
+## 特徴
+
+### 所有権と借用をメモリの図で見せる
+
+Rust の入門でいちばんつまずきやすいのは、所有権と借用です。メモリのビューでは、`String`・`Vec`・`Box` の中身をヒープの箱に描き、スタックの変数から矢印を引きます。`let s2 = s1;` で持ち主が移ると `s1` に moved と出ること、`&` で借りた参照が元の変数を指すこと、`Rc` の箱を何人が指しているか（`strong`）、スコープの終わりで値が解放される所が、図で分かります。
+
+| move（`let s2 = s1;`） | 借用（`&String`） | `Rc<T>`（共有された所有） |
+|---|---|---|
+| ![s1 が moved になり、s2 の ptr からヒープの文字列へ矢印](manual/ja/view-memory-move.png) | ![calculate_length の &String s から main の s1 へ矢印](manual/ja/view-memory-refs.png) | ![Rc の箱に strong 2、a と b から同じ箱へ矢印](manual/ja/view-memory-rc.png) |
+
+### Rust 用に書いたインタプリタと、本物の rustc・rust-gdb との比較
+
+プログラムは、組み込みの Rust のインタプリタ（JavaScript で書いたもの）で動かします。整数の各型（`i8`〜`i128`・`u8`〜`u128`・`isize`・`usize`）とオーバーフローの panic（本物のデバッグビルドと同じ）、`f64` の表示、`String` と `&str`、`Option`・`Result` と `?`、トレイト、クロージャとイテレーター（遅延評価）、`Box`・`Rc`・`RefCell`、スレッドとチャネル・`Mutex`・`Arc` まで、本物の Rust と同じに動きます。
+
+正しさは、同じプログラムを本物の `rustc` でもコンパイル・実行して比べるテストで確かめています。出力と終了のしかた（panic を含む）だけでなく、**rust-gdb で 1 行ずつ取り出した変数の状態の変化**も比べます。
+
+### 借用チェックとエラー
+
+本物の `rustc` と同じく、実行する前にプログラム全体を調べて、所有権と借用の誤りを見つけます（move した値を使う `E0382`、借りている間に変える `E0502`・`E0499`、`mut` のない変数への代入 `E0384`、ぶら下がった参照 `E0597`、`match` の腕の漏れ `E0004` など）。日本語では初学者向けの説明のあとに本物と同じ文面（`error[E0502]: …`）を、英語では本物の `rustc` と同じ文面を表示します。実行時の panic（配列の添字が範囲の外・`unwrap` の失敗・`RefCell` の `already borrowed` など）も本物と同じ文面です。`;` の書き忘れなどの構文の誤りは「Syntax Error」のバッジで、本物と同じ位置と文面（``error: expected `;` …``）を表示します。
+
+![借用中の v に push して E0502 のコンパイルエラーになったところ](manual/ja/error-borrow.png)
+
+### スマートポインタ・スレッド・イテレーター
+
+- `RefCell` は、実行時の借用の状態（`borrow`・`borrow_mut`）をマスで見せます
+- スレッドは段を分けて描き、`join`・`recv` で待っている所が分かります。`Mutex` のロックの状態も見せます
+- イテレーターの遅延評価は、実行トレースのビューで、`map`・`filter` のクロージャが `collect` の所で交互に呼ばれる様子として見えます
+
+| `RefCell<T>` | チャネル（`mpsc`） | `Arc<Mutex<T>>` |
+|---|---|---|
+| ![RefCell の borrow と value のマス](manual/ja/view-memory-refcell.png) | ![main と thread の段、rx と tx からチャネルの箱へ矢印](manual/ja/view-memory-channel.png) | ![2 つのスレッドの counter から Arc の箱へ矢印](manual/ja/view-memory-mutex.png) |
+
+### ステップ実行と可視化ビュー
+
+ステップ実行（式・人・文・関数の 4 粒度 × 前後）と 12 種類のビュー（変数・実行トレース・コールスタック・ライフタイム・メモリ・式評価・置換・制御フロー・ヒートマップ・呼び出しツリー・配列・オブジェクト）は JSVisualizer と共通です。詳しくは[マニュアル](https://tntetsu.github.io/RsVisualizer/manual.html)を見てください。
+
+## 使える Rust の範囲
+
+本の 3〜6・8〜10・13・15・16 章の内容を扱います。
+
+型（整数の各型・`f32`・`f64`・`bool`・`char`・`String`・`&str`・タプル・配列・スライス・`Vec<T>`・`HashMap<K, V>`・`Option<T>`・`Result<T, E>`）、`let`・`let mut`・シャドーイング・`const`、`if`（式としても）・`if let`・`while`・`while let`・`loop`（`break` で値を返す）・`for`（範囲・`step_by`・イテレーター）・ラベル付きの `break`／`continue`、`match`（ガード・`|`・範囲・`@`・タプルのパターン）と `matches!`、`?`・`as`、関数（再帰も）、構造体・データを持つ列挙型・`impl` のメソッドと関連関数・`#[derive(Debug, Clone, PartialEq)]`、ジェネリクス・トレイト（既定のメソッド・トレイト境界・`impl Trait`・`dyn Trait`・`Display`・`Drop`）・ライフタイムの注釈、クロージャ（`move`・`Fn`・`FnMut`・`FnOnce`・`|&x|`）、イテレーター（`map`・`filter`・`enumerate`・`zip`・`rev`・`fold`・`position`・`any`・`all`・`collect`・`sum` など）、参照の引数（`&Vec<T>`・`&[T]`・`&mut [T]` の添字の読み書き）、スマートポインタ（`Box<T>`・`Rc<T>`・`RefCell<T>`）、スレッド（`thread::spawn`・`join`・`mpsc::channel`・`Arc<T>`・`Mutex<T>`）。
+
+標準のメソッド：数（`abs`・`pow`・`sqrt`・`round` など）、文字列（`push_str`・`chars`・`trim`・`to_uppercase`・`starts_with`・`replace`・`parse` など）、`char`（`is_alphabetic`・`is_ascii_digit` など）、`Vec`（`push`・`pop`・`sort`・`sort_by`・`contains`・`swap`・`insert`・`remove`・`dedup`・`binary_search`・`join` など）、`HashMap`（`insert`・`get`・`entry(…).or_insert(…)`）、`Option`／`Result`（`unwrap`・`expect`・`unwrap_or`・`is_some`・`is_err` など）。出力は `println!`・`print!`・`format!`・`write!`・`panic!`・`assert!`・`assert_eq!`、書式は `{}`・`{:?}`・`{:#?}`・`{name}` と幅・桁・寄せ（`{:5}`・`{:>5}`・`{:.2}`・`{:03}`・`{:x}` など）。
+
+まだ使えないもの：文字列を行で区切る `lines`、`split_whitespace` を `collect` すること、`windows`、関数の引数のタプルのパターン（`let (a, b) = p;` と書けば使えます）、計算した値をその場で借りること（`&(a + b)`。変数に入れてから `&` を取れば使えます）、`static`・`thread::scope`・モジュール・入力（`std::io`）・async／await・`unsafe`・マクロの定義。範囲の外の書き方は「〜は、まだ扱えません」というエラー（Not Supported のバッジ）になります。
+
+本物の Rust と違うところ（スレッドは同時には動かない・`HashMap` の順は入れた順・警告は表示しない など）は、[マニュアル](https://tntetsu.github.io/RsVisualizer/manual.html#code)にまとめています。
+
+## 動かし方
+
+このリポジトリには、公開用にビルドしたサイトだけを置いています。手元で動かすときは、このディレクトリを Web サーバーで配信して開きます（ファイルを直接開くと、スクリプトが読み込まれません）。
+
+```bash
+python3 -m http.server 8000   # http://127.0.0.1:8000/
+```
 
 ## ライセンス
 
-MIT（[LICENSE](LICENSE)）。同梱したライブラリのライセンスは [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。
+[MIT](LICENSE)。同梱したライブラリのライセンスは [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。
