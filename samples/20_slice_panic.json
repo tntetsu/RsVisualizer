@@ -1,0 +1,1 @@
+{"title":"20_slice_panic","code":"// 文字の途中で切る panic（本の 8 章）。&str の範囲はバイトの位置で数える（\"héllo\" の é は 2 バイト）\nfn main() {\n    let s = String::from(\"héllo\");\n    let h = &s[0..1];\n    println!(\"{} は {} バイト\", h, h.len());\n    let llo = &s[3..];\n    println!(\"{} は {} バイト\", llo, llo.len());\n    let bad = &s[0..2];\n    println!(\"{}\", bad);\n}\n"}

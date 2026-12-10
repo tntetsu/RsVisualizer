@@ -1,0 +1,1 @@
+{"title":"01_hello","code":"// はじめてのプログラム。println! で 1 行を出す（本の 1 章）\nfn main() {\n    let x = 1;\n    let y = x + 2;\n    println!(\"{}\", y);\n}\n"}
