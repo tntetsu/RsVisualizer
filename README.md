@@ -60,7 +60,7 @@ Rust の入門でいちばんつまずきやすいのは、所有権と借用で
 
 標準のメソッド：数（`abs`・`pow`・`sqrt`・`round` など）、文字列（`push_str`・`chars`・`trim`・`to_uppercase`・`starts_with`・`replace`・`parse` など）、`char`（`is_alphabetic`・`is_ascii_digit` など）、`Vec`（`push`・`pop`・`sort`・`sort_by`・`contains`・`swap`・`insert`・`remove`・`dedup`・`binary_search`・`join` など）、`HashMap`（`insert`・`get`・`entry(…).or_insert(…)`）、`Option`／`Result`（`unwrap`・`expect`・`unwrap_or`・`is_some`・`is_err` など）。出力は `println!`・`print!`・`format!`・`write!`・`panic!`・`assert!`・`assert_eq!`、書式は `{}`・`{:?}`・`{:#?}`・`{name}` と幅・桁・寄せ（`{:5}`・`{:>5}`・`{:.2}`・`{:03}`・`{:x}` など）。
 
-まだ使えないもの：文字列を行で区切る `lines`、`split_whitespace` を `collect` すること、`windows`、関数の引数のタプルのパターン（`let (a, b) = p;` と書けば使えます）、計算した値をその場で借りること（`&(a + b)`。変数に入れてから `&` を取れば使えます）、`static`・`thread::scope`・モジュール・入力（`std::io`）・async／await・`unsafe`・マクロの定義。範囲の外の書き方は「〜は、まだ扱えません」というエラー（Not Supported のバッジ）になります。
+まだ使えないもの：文字列を行で区切る `lines`、`split_whitespace` を `collect` すること、`windows`、関数の引数のタプルのパターン（`let (a, b) = p;` と書けば使えます）、計算した式をその場で借りること（`&(a + b)`。変数に入れてから `&` を取れば使えます。`&5`・`&String::from("b")` は使えます）、`dbg!`（`println!("{:#?}", …)` で同じものが見えます）、`HashSet`、`static`・`thread::scope`・モジュール・入力（`std::io`）・async／await・`unsafe`・マクロの定義。範囲の外の書き方は「〜は、まだ扱えません」というエラー（Not Supported のバッジ）になります。後の文で決まる数の型（`let x = 5;` の `x` を後で `i64` の値と足す形など）は型が合わないというエラーになるので、`let x: i64 = 5;` のように型を書いてください。
 
 本物の Rust と違うところ（スレッドは同時には動かない・`HashMap` の順は入れた順・警告は表示しない など）は、[マニュアル](https://tntetsu.github.io/RsVisualizer/manual.html#code)にまとめています。
 
