@@ -4,9 +4,9 @@
 
 This is the same engine as the RsVisualizer screen, packaged so it can be used without the screen. It runs a Rust program inside JavaScript and gives you its output, errors and an execution record (the trace).
 
-- `rs-interpreter-0.2.0.js`: a single ES module for browsers (it loads no other files). Node can `import` it too
+- `rs-interpreter-0.2.1.js`: a single ES module for browsers (it loads no other files). Node can `import` it too
 - `rs-interpreter.js`: a copy with the same content as the latest released version
-- `rs-interpreter-cli-0.2.0.mjs`: a command-line interface (Node 22 or later; one file with the library inside)
+- `rs-interpreter-cli-0.2.1.mjs`: a command-line interface (Node 22 or later; one file with the library inside)
 - `example.html`: an example (one HTML page that runs your code and shows the trace as a table)
 
 The Rust it supports is the same as the screen (what introductory books teach, plus forms commonly used in development). For forms it does not support, it never silently gives a different result: it stops with an error whose `error.type` is `Unsupported`.
@@ -31,7 +31,7 @@ Some browsers do not load ES modules from files opened directly (`file://`). Ser
 ### Node
 
 ```js
-import { run } from './rs-interpreter-0.2.0.js';
+import { run } from './rs-interpreter-0.2.1.js';
 const r = run(source, { stdin: '3 4\n', lang: 'en' });
 if (r.status !== 'ok') console.error(r.error.message);
 ```
@@ -39,7 +39,7 @@ if (r.status !== 'ok') console.error(r.error.message);
 ### CLI
 
 ```
-node rs-interpreter-cli-0.2.0.mjs [options] program.rs [input.txt]
+node rs-interpreter-cli-0.2.1.mjs [options] program.rs [input.txt]
 ```
 
 - The program's output goes to standard output; the error message (`error.message`) and thread panics go to standard error
@@ -51,7 +51,7 @@ node rs-interpreter-cli-0.2.0.mjs [options] program.rs [input.txt]
 | `--max-steps N` | stop after N recorded steps (default 50000; `0` = no limit) |
 | `--trace FILE` | write `{ version, status, output, error, exitCode, trace }` as JSON to FILE (`trace` in the `traceToJSON` format, `exitCode` from the `run` result), even when the program stops with an error |
 | `--no-env` | leave out the variables of each step in the `--trace` output (does nothing without `--trace`) |
-| `--version` | print one line `rs-interpreter 0.2.0 (core …, commit …)` and exit |
+| `--version` | print one line `rs-interpreter 0.2.1 (core …, commit …)` and exit |
 | `--help`, `-h` | print usage and exit |
 
 Exit codes (the same as running a program built with `rustc`; endings that real Rust does not have use `1`):
@@ -79,7 +79,7 @@ There are 8 exports.
 | `repr(value)` | the `{:?}` (Debug) string of a value |
 | `typeName(value)` | the type name of a value |
 | `traceToJSON(trace, options?)` | turns the whole trace into a JSON-ready array |
-| `VERSION` | the version string (`'0.2.0'`) |
+| `VERSION` | the version string (`'0.2.1'`) |
 | `BUILD` | build information (a frozen object) |
 
 ### Options of `run`
@@ -236,8 +236,9 @@ With `variables: false`, `vars` is left out of each element of `frames` (for lar
 
 ## Versioning
 
-- The current version is `0.2.0`. The version is in `VERSION` and in the names of the files
+- The current version is `0.2.1`. The version is in `VERSION` and in the names of the files
 - While the version is 0.x, **the trace shape and the JSON shape of values may change, with the second number raised (0.2.0 → 0.3.0)**. Changing the keys of the `run` result, the values of `status`, or the CLI options and exit codes also raises the second number. The third number (0.2.1) is only for fixes that keep the shapes
 - Changes from `0.1.0` (in `0.2.0`): `status` now takes the 5 values above; `error.kind` is gone and the kind of error is in `error.type`; the result has `exitCode`; the CLI exit codes follow real Rust (101 for a panic, 134 for too deep recursion, 70 for an internal error); and errors inside the interpreter are returned as `internal-error` instead of thrown
-- `rs-interpreter.js` has the same content as the latest released version. To be safe from shape changes, load the versioned file (`rs-interpreter-0.2.0.js`)
+- Changes in `0.2.1`: the shapes are unchanged; field methods, writes and moves through `Box` and `Rc`, index writes into a `Box<Vec<T>>`, and `Box` methods on receivers that are not variables now give the same results as real Rust
+- `rs-interpreter.js` has the same content as the latest released version. To be safe from shape changes, load the versioned file (`rs-interpreter-0.2.1.js`)
 - `BUILD` is `{ version, core, commit, rustc, date }`: `core` is the version of the shared core inside, `commit` the commit it was built from (40 hex digits), `rustc` the version of real `rustc` the results were compared with, and `date` the build date
