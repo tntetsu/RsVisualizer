@@ -64,6 +64,22 @@ Not yet supported: `lines` to split a string into lines, `split` or `split_white
 
 Differences from real Rust (threads do not run at the same time, `HashMap` keeps insertion order, warnings are not shown, …) are listed in the [manual](https://tntetsu.github.io/RsVisualizer/manual.en.html#code).
 
+## Using it as a library
+
+The same Rust interpreter that drives the page is also available on its own, in [`lib/`](lib/). It runs a Rust program inside JavaScript and returns the output, the error and the execution record (trace).
+
+- [`lib/rs-interpreter.js`](lib/rs-interpreter.js) (latest) and `lib/rs-interpreter-0.1.0.js` (versioned): a single ES module for the browser (it loads no other files; Node can `import` it too)
+- `lib/rs-interpreter-cli-0.1.0.mjs`: a command-line tool (Node 22 or later; `node rs-interpreter-cli-0.1.0.mjs program.rs [input.txt]`)
+- [`lib/example.html`](lib/example.html): an example page that runs code and shows the trace as a table ([open it on the site](https://tntetsu.github.io/RsVisualizer/lib/example.html))
+
+```js
+import { run } from './lib/rs-interpreter.js';
+const result = run('fn main() {\n    println!("{}", 2 + 3);\n}\n');
+console.log(result.status, result.stdout);   // 'ok' '5\n'
+```
+
+The API (`run`, `createDebugger`, `traceToJSON` and more), the error shape, the JSON shapes of values and traces, and the CLI options are described in [lib/library.en.md](lib/library.en.md).
+
 ## Running it locally
 
 This repository holds only the built site. To run it locally, serve this directory with a web server and open it (opening the file directly does not load the script).

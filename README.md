@@ -64,6 +64,22 @@ Rust の入門でいちばんつまずきやすいのは、所有権と借用で
 
 本物の Rust と違うところ（スレッドは同時には動かない・`HashMap` の順は入れた順・警告は表示しない など）は、[マニュアル](https://tntetsu.github.io/RsVisualizer/manual.html#code)にまとめています。
 
+## ライブラリとして使う
+
+画面と同じ Rust のインタプリタを、画面とは別に使えるように [`lib/`](lib/) に置いています。Rust のプログラムを JavaScript の中で実行し、出力・エラー・実行の記録（トレース）を受け取れます。
+
+- [`lib/rs-interpreter.js`](lib/rs-interpreter.js)（最新の版）・`lib/rs-interpreter-0.1.0.js`（版つき）：ブラウザ向けの 1 つの ES モジュール（ほかのファイルを読みません。Node でも `import` できます）
+- `lib/rs-interpreter-cli-0.1.0.mjs`：コマンドラインで動かす CLI（Node 22 以上。`node rs-interpreter-cli-0.1.0.mjs program.rs [input.txt]`）
+- [`lib/example.html`](lib/example.html)：利用例（コードを書いて実行し、トレースを表にする HTML 1 枚。[サイトで開く](https://tntetsu.github.io/RsVisualizer/lib/example.html)）
+
+```js
+import { run } from './lib/rs-interpreter.js';
+const result = run('fn main() {\n    println!("{}", 2 + 3);\n}\n');
+console.log(result.status, result.stdout);   // 'ok' '5\n'
+```
+
+API（`run`・`createDebugger`・`traceToJSON` など）・エラーの形・値とトレースの JSON の形・CLI の選択肢は、[lib/library.md](lib/library.md) にまとめています。
+
 ## 動かし方
 
 このリポジトリには、公開用にビルドしたサイトだけを置いています。手元で動かすときは、このディレクトリを Web サーバーで配信して開きます（ファイルを直接開くと、スクリプトが読み込まれません）。

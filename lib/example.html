@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rs-interpreter の利用例（example）</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 1.5rem; color: #222; }
+  h1 { font-size: 1.3rem; }
+  textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 0.9rem; }
+  #code { height: 14rem; }
+  #stdin { height: 3rem; }
+  .row { display: flex; gap: 1rem; align-items: center; margin: 0.5rem 0; flex-wrap: wrap; }
+  pre { background: #f4f4f4; padding: 0.5rem; white-space: pre-wrap; margin: 0.3rem 0; }
+  #error:empty, #output:empty { display: none; }
+  #error { background: #fdeaea; }
+  table { border-collapse: collapse; font-size: 0.85rem; margin-top: 0.5rem; }
+  th, td { border: 1px solid #ccc; padding: 0.15rem 0.4rem; text-align: left; vertical-align: top; }
+  td.vars, td.value { font-family: ui-monospace, monospace; }
+  th { background: #eee; position: sticky; top: 0; }
+  .note { color: #666; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<h1>rs-interpreter の利用例 <span class="note">(example: run a Rust program and list its trace)</span></h1>
+<p class="note">このページは、同じ場所にある <code>rs-interpreter.js</code> を読み、<code>run</code> で実行して、<code>traceToJSON</code> の結果を表にします。
+ファイルを直接開く（file://）とブラウザがモジュールを読まないことがあるので、HTTP で配ってください（例：<code>npx serve .</code>・<code>python3 -m http.server</code>）。</p>
+
+<label for="code">Rust のコード（source）</label>
+<textarea id="code" spellcheck="false">fn main() {
+    let mut v = vec![1, 2];
+    v.push(3);
+    let total: i32 = v.iter().sum();
+    println!("{:?} {}", v, total);
+}
+</textarea>
+<label for="stdin">標準入力（stdin）</label>
+<textarea id="stdin" spellcheck="false"></textarea>
+
+<div class="row">
+  <button id="run">実行（run）</button>
+  <label>エラーの言語（lang）
+    <select id="lang"><option value="ja">ja</option><option value="en">en</option></select>
+  </label>
+  <label><input type="checkbox" id="exit-only"> 値を持つ exit だけ</label>
+  <span id="version" class="note"></span>
+</div>
+
+<div>status: <strong id="status">—</strong> <span id="steps" class="note"></span></div>
+<pre id="output"></pre>
+<pre id="error"></pre>
+
+<table id="trace">
+  <thead><tr><th>#</th><th>phase</th><th>node</th><th>行:列</th><th>関数</th><th>変数（いちばん内側の関数）</th><th>値</th></tr></thead>
+  <tbody></tbody>
+</table>
+<p id="more" class="note"></p>
+
+<script type="module">
+import { run, traceToJSON, VERSION, BUILD } from './rs-interpreter.js';
+
+const $ = (id) => document.getElementById(id);
+const MAX_ROWS = 2000;   // 表に出す行の数の上限（大きいトレースでページが重くならないように）
+
+$('version').textContent = `rs-interpreter ${VERSION}（core ${BUILD.core}）`;
+
+function cell(tr, text, cls) {
+  const td = document.createElement('td');
+  td.textContent = text;
+  if (cls) td.className = cls;
+  tr.appendChild(td);
+}
+
+function execute() {
+  const result = run($('code').value, { stdin: $('stdin').value, lang: $('lang').value });
+  $('status').textContent = result.status;
+  $('steps').textContent = `（${result.steps} ステップ）`;
+  $('output').textContent = result.stdout + result.stderr;
+  $('error').textContent = result.error ? result.error.message : '';
+
+  const events = traceToJSON(result.trace).filter(e => !$('exit-only').checked || ('value' in e));
+  const body = $('trace').tBodies[0];
+  body.replaceChildren();
+  for (const e of events.slice(0, MAX_ROWS)) {
+    const tr = document.createElement('tr');
+    const top = e.frames[e.frames.length - 1];
+    cell(tr, String(e.index));
+    cell(tr, e.phase);
+    cell(tr, e.node);
+    cell(tr, `${e.line}:${e.column}`);
+    cell(tr, top ? top.name : '');
+    cell(tr, top ? Object.entries(top.vars).map(([k, v]) => `${k} = ${v.repr}`).join(', ') : '', 'vars');
+    cell(tr, 'value' in e ? `${e.value.repr} : ${e.value.type}` : '', 'value');
+    body.appendChild(tr);
+  }
+  $('more').textContent = events.length > MAX_ROWS ? `（はじめの ${MAX_ROWS} 行だけを出しています。全部で ${events.length} 行）` : '';
+}
+
+$('run').addEventListener('click', execute);
+$('exit-only').addEventListener('change', execute);
+execute();
+</script>
+</body>
+</html>
