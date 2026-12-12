@@ -4,12 +4,12 @@
 
 This is the same engine as the RsVisualizer screen, packaged so it can be used without the screen. It runs a Rust program inside JavaScript and gives you its output, errors and an execution record (the trace).
 
-- `rs-interpreter-0.1.0.js`: a single ES module for browsers (it loads no other files). Node can `import` it too
+- `rs-interpreter-0.2.0.js`: a single ES module for browsers (it loads no other files). Node can `import` it too
 - `rs-interpreter.js`: a copy with the same content as the latest released version
-- `rs-interpreter-cli-0.1.0.mjs`: a command-line interface (Node 22 or later; one file with the library inside)
+- `rs-interpreter-cli-0.2.0.mjs`: a command-line interface (Node 22 or later; one file with the library inside)
 - `example.html`: an example (one HTML page that runs your code and shows the trace as a table)
 
-The Rust it supports is the same as the screen (what introductory books teach, plus forms commonly used in development). For forms it does not support, it never silently gives a different result: `status` becomes `unsupported`.
+The Rust it supports is the same as the screen (what introductory books teach, plus forms commonly used in development). For forms it does not support, it never silently gives a different result: it stops with an error whose `error.type` is `Unsupported`.
 
 ## Usage
 
@@ -31,7 +31,7 @@ Some browsers do not load ES modules from files opened directly (`file://`). Ser
 ### Node
 
 ```js
-import { run } from './rs-interpreter-0.1.0.js';
+import { run } from './rs-interpreter-0.2.0.js';
 const r = run(source, { stdin: '3 4\n', lang: 'en' });
 if (r.status !== 'ok') console.error(r.error.message);
 ```
@@ -39,7 +39,7 @@ if (r.status !== 'ok') console.error(r.error.message);
 ### CLI
 
 ```
-node rs-interpreter-cli-0.1.0.mjs [options] program.rs [input.txt]
+node rs-interpreter-cli-0.2.0.mjs [options] program.rs [input.txt]
 ```
 
 - The program's output goes to standard output; the error message (`error.message`) and thread panics go to standard error
@@ -49,20 +49,23 @@ node rs-interpreter-cli-0.1.0.mjs [options] program.rs [input.txt]
 |---|---|
 | `--lang en\|ja` | language of error messages (default `ja`; `--lang=en` also works) |
 | `--max-steps N` | stop after N recorded steps (default 50000; `0` = no limit) |
-| `--trace FILE` | write `{ version, status, output, error, trace }` as JSON to FILE (`trace` in the `traceToJSON` format), even when the program stops with an error |
+| `--trace FILE` | write `{ version, status, output, error, exitCode, trace }` as JSON to FILE (`trace` in the `traceToJSON` format, `exitCode` from the `run` result), even when the program stops with an error |
 | `--no-env` | leave out the variables of each step in the `--trace` output (does nothing without `--trace`) |
-| `--version` | print one line `rs-interpreter 0.1.0 (core …, commit …)` and exit |
+| `--version` | print one line `rs-interpreter 0.2.0 (core …, commit …)` and exit |
 | `--help`, `-h` | print usage and exit |
 
-Exit codes:
+Exit codes (the same as running a program built with `rustc`; endings that real Rust does not have use `1`):
 
 | Code | When |
 |---|---|
 | `0` | `status` is `ok` (also `--version` and `--help`) |
-| `1` | `status` is not `ok`: a Rust error (compile error, borrow error, panic, `Err` from main, too deep recursion, not supported yet) or the step limit |
+| `1` | syntax error, compile error, borrow error, a form not supported yet, `Err` from main, or the step limit |
+| `101` | a panic (`error.type` starts with `Panic`) |
+| `134` | too deep recursion (`error.type` is `StackOverflow`) |
 | `2` | usage error: `program.rs` missing or unreadable, unknown option, missing or invalid option value (`--lang fr`, `--max-steps -1`), too many arguments, cannot write the `--trace` FILE |
+| `70` | an internal error of the interpreter (`status` is `internal-error`) |
 
-Real Rust exits with 101 on a panic and 134 on a stack overflow; this CLI uses `1` for every Rust error. The `status` in the `--trace` output tells which one it was.
+The `status` and `error.type` in the `--trace` output tell which ending it was.
 
 ## API
 
@@ -76,7 +79,7 @@ There are 8 exports.
 | `repr(value)` | the `{:?}` (Debug) string of a value |
 | `typeName(value)` | the type name of a value |
 | `traceToJSON(trace, options?)` | turns the whole trace into a JSON-ready array |
-| `VERSION` | the version string (`'0.1.0'`) |
+| `VERSION` | the version string (`'0.2.0'`) |
 | `BUILD` | build information (a frozen object) |
 
 ### Options of `run`
@@ -91,11 +94,12 @@ There are 8 exports.
 
 ```js
 {
-  status,        // a value from the table below
+  status,        // one of the 5 values in the table below
   output,        // standard output as an array of lines (without newlines)
   stdout,        // standard output as it is
   stderr,        // standard error (thread panic messages; errors of main go to error)
   error,         // null when status is 'ok'; otherwise the shape below
+  exitCode,      // 0 when status is 'ok'; null when the program stopped with an error
   trace,         // the trace (pass it to createDebugger / traceToJSON; its inner shape is not promised)
   steps,         // trace.length
   threadPanics,  // list of thread panics ([] if none)
@@ -103,44 +107,64 @@ There are 8 exports.
 }
 ```
 
-When the program stops with an error, `output`, `stdout` and `trace` still hold everything up to that point.
+When the program stops with an error, `output`, `stdout` and `trace` still hold everything up to that point. `status`, the 4 common fields of `error` (`type`, `message`, `line`, `column`) and `exitCode` have the same shape as the interpreters for the other languages.
 
 ### Values of `status`
 
-| `status` | When | Real Rust | `error.kind` |
-|---|---|---|---|
-| `ok` | ran to the end (also `ok` when a thread panicked but main finished) | exit code 0 | — |
-| `compile-error` | syntax error, type and other compile errors, borrow errors (stops before running; the trace is empty) | `rustc` exits with 1 | `syntax`, `compile`, `borrow` |
-| `panic` | a panic while running (index out of bounds, `unwrap` on `None`, overflow, `assert!`, …) | exit code 101 | `panic` |
-| `main-error` | main returned `Err` | exit code 1, `Error: …` on standard error | `main-error` |
-| `step-limit` | more events than `maxSteps` | (real Rust keeps running) | `step-limit` |
-| `stack-overflow` | recursion too deep | exit code 134 | `stack-overflow` |
-| `unsupported` | a form this tool does not support yet | (may run in real Rust) | `unsupported` |
+| `status` | When | `error.type` |
+|---|---|---|
+| `ok` | ran to the end (also `ok` when a thread panicked but main finished) | (`error` is `null`) |
+| `syntax-error` | stopped before running: syntax error, type and other compile errors, borrow errors, a form not supported yet (the trace is empty) | `SyntaxError`, `CompileError`, `BorrowError`, `Unsupported` |
+| `runtime-error` | stopped while running: a panic, `Err` from main, too deep recursion, a form not supported yet | names starting with `Panic`, `MainError`, `StackOverflow`, `Unsupported` |
+| `step-limit` | more events than `maxSteps` | `null` |
+| `internal-error` | an error inside the interpreter (a bug of this tool; returned, not thrown) | `null` |
 
-Borrow errors do not get their own `status` (real Rust also stops them before running, like other compile errors); instead `error.kind` is `borrow`. These codes are `borrow`: `E0373`, `E0381`, `E0382`, `E0384`, `E0499`, `E0502`, `E0503`, `E0505`, `E0506`, `E0507`, `E0515`, `E0596`, `E0597`, `E0716`.
+### Values of `error.type`
+
+| `error.type` | When | Real Rust |
+|---|---|---|
+| `SyntaxError` | syntax error | `rustc` exits with 1 |
+| `CompileError` | type and other compile errors (also lints such as `arithmetic_overflow`) | `rustc` exits with 1 |
+| `BorrowError` | borrow errors (`code` is `E0373`, `E0381`, `E0382`, `E0384`, `E0499`, `E0502`, `E0503`, `E0505`, `E0506`, `E0507`, `E0515`, `E0596`, `E0597` or `E0716`) | `rustc` exits with 1 |
+| `Unsupported` | a form this tool does not support yet (`syntax-error` before running, `runtime-error` while running) | (may run in real Rust) |
+| `Panic:IndexOutOfBounds` | index out of bounds (`v[i]`, a slice out of range) | exit code 101 |
+| `Panic:Unwrap` | `unwrap()` on `None` or `Err` | exit code 101 |
+| `Panic:Overflow` | integer overflow (`attempt to add with overflow`, …) | exit code 101 |
+| `Panic:DivideByZero` | division or remainder by zero | exit code 101 |
+| `Panic:Assertion` | `assert!`, `assert_eq!`, `assert_ne!` | exit code 101 |
+| `Panic:BorrowError` | overlapping borrows of a `RefCell` (`already borrowed`) | exit code 101 |
+| `Panic` | any other panic (`panic!`, `expect`, `unreachable!`, `todo!`, …) | exit code 101 |
+| `MainError` | main returned `Err` | exit code 1, `Error: …` on standard error |
+| `StackOverflow` | recursion too deep | exit code 134 |
+
+Every panic can be recognized with `error.type.startsWith('Panic')`.
 
 ### Shape of `error`
 
 ```js
 {
-  kind,      // error.kind from the table above
-  code,      // error code such as 'E0382'; null when there is none (panic, limits, ...)
+  type,      // error.type from the table above; null for step-limit and internal-error
+  message,   // the full text in the chosen lang (the same as the screen's error box)
   line,      // line that real Rust points at (from 1), or null
   column,    // column that real Rust points at (from 1), or null
-  title,     // the heading sentence of real Rust (e.g. 'borrow of moved value: `s`', 'index out of bounds: the len is 1 but the index is 3')
-  message,   // the full text in the chosen lang (the same as the screen's error box)
+  code,      // error code such as 'E0382'; null when there is none (panic, limits, ...)
+  title,     // the heading sentence of real Rust (e.g. 'borrow of moved value: `s`', 'index out of bounds: the len is 1 but the index is 3'); null for internal-error
   ja,        // full text in Japanese (explanation for beginners + the real message)
   en,        // full text in English (the same as real Rust)
 }
 ```
 
+The first 4 fields (`type`, `message`, `line`, `column`) are shared with the other languages; the last 4 (`code`, `title`, `ja`, `en`) are for Rust.
+
 Examples of `en`:
 
 - borrow error: `error[E0382]: borrow of moved value: \`s\`` followed by a ` --> src/main.rs:L:C` line
 - panic: `thread 'main' panicked at src/main.rs:L:C:` followed by the message (without the thread id and the `note: run with RUST_BACKTRACE…` line)
-- main-error: `Error: ParseIntError { kind: InvalidDigit }`
-- stack-overflow: `thread 'main' has overflowed its stack` and `fatal runtime error: stack overflow, aborting`
-- step-limit, unsupported: real Rust has no such message, so this tool's own English message
+- `MainError`: `Error: ParseIntError { kind: InvalidDigit }`
+- `StackOverflow`: `thread 'main' has overflowed its stack` and `fatal runtime error: stack overflow, aborting`
+- `step-limit`: `Execution stopped: exceeded the maximum of 50000 steps` (the number is `maxSteps`)
+- `Unsupported`: real Rust has no such message, so this tool's own English message
+- `internal-error`: `internal error: …` (a bug of this tool; please report it)
 
 ### `createDebugger(result)`
 
@@ -212,7 +236,8 @@ With `variables: false`, `vars` is left out of each element of `frames` (for lar
 
 ## Versioning
 
-- The current version is `0.1.0`. The version is in `VERSION` and in the names of the files
-- While the version is 0.x, **the trace shape and the JSON shape of values may change, with the second number raised (0.1.0 → 0.2.0)**. Changing the keys of the `run` result, the values of `status`, or the CLI options and exit codes also raises the second number. The third number (0.1.1) is only for fixes that keep the shapes
-- `rs-interpreter.js` has the same content as the latest released version. To be safe from shape changes, load the versioned file (`rs-interpreter-0.1.0.js`)
+- The current version is `0.2.0`. The version is in `VERSION` and in the names of the files
+- While the version is 0.x, **the trace shape and the JSON shape of values may change, with the second number raised (0.2.0 → 0.3.0)**. Changing the keys of the `run` result, the values of `status`, or the CLI options and exit codes also raises the second number. The third number (0.2.1) is only for fixes that keep the shapes
+- Changes from `0.1.0` (in `0.2.0`): `status` now takes the 5 values above; `error.kind` is gone and the kind of error is in `error.type`; the result has `exitCode`; the CLI exit codes follow real Rust (101 for a panic, 134 for too deep recursion, 70 for an internal error); and errors inside the interpreter are returned as `internal-error` instead of thrown
+- `rs-interpreter.js` has the same content as the latest released version. To be safe from shape changes, load the versioned file (`rs-interpreter-0.2.0.js`)
 - `BUILD` is `{ version, core, commit, rustc, date }`: `core` is the version of the shared core inside, `commit` the commit it was built from (40 hex digits), `rustc` the version of real `rustc` the results were compared with, and `date` the build date

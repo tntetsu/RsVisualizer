@@ -46,7 +46,8 @@
   <span id="version" class="note"></span>
 </div>
 
-<div>status: <strong id="status">—</strong> <span id="steps" class="note"></span></div>
+<div>status: <strong id="status">—</strong> <span id="detail"></span> <span id="steps" class="note"></span></div>
+<p class="note">status は ok・syntax-error・runtime-error・step-limit・internal-error のどれか。エラーの種類は error.type（例：BorrowError・Panic:IndexOutOfBounds）、exitCode は ok なら 0、エラーで止まったら null です。</p>
 <pre id="output"></pre>
 <pre id="error"></pre>
 
@@ -74,6 +75,7 @@ function cell(tr, text, cls) {
 function execute() {
   const result = run($('code').value, { stdin: $('stdin').value, lang: $('lang').value });
   $('status').textContent = result.status;
+  $('detail').textContent = (result.error && result.error.type ? `error.type: ${result.error.type} · ` : '') + `exitCode: ${result.exitCode}`;
   $('steps').textContent = `（${result.steps} ステップ）`;
   $('output').textContent = result.stdout + result.stderr;
   $('error').textContent = result.error ? result.error.message : '';

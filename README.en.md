@@ -68,8 +68,8 @@ Differences from real Rust (threads do not run at the same time, `HashMap` keeps
 
 The same Rust interpreter that drives the page is also available on its own, in [`lib/`](lib/). It runs a Rust program inside JavaScript and returns the output, the error and the execution record (trace).
 
-- [`lib/rs-interpreter.js`](lib/rs-interpreter.js) (latest) and `lib/rs-interpreter-0.1.0.js` (versioned): a single ES module for the browser (it loads no other files; Node can `import` it too)
-- `lib/rs-interpreter-cli-0.1.0.mjs`: a command-line tool (Node 22 or later; `node rs-interpreter-cli-0.1.0.mjs program.rs [input.txt]`)
+- [`lib/rs-interpreter.js`](lib/rs-interpreter.js) (latest) and `lib/rs-interpreter-0.2.0.js` (versioned): a single ES module for the browser (it loads no other files; Node can `import` it too)
+- `lib/rs-interpreter-cli-0.2.0.mjs`: a command-line tool (Node 22 or later; `node rs-interpreter-cli-0.2.0.mjs program.rs [input.txt]`)
 - [`lib/example.html`](lib/example.html): an example page that runs code and shows the trace as a table ([open it on the site](https://tntetsu.github.io/RsVisualizer/lib/example.html))
 
 ```js

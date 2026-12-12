@@ -68,8 +68,8 @@ Rust の入門でいちばんつまずきやすいのは、所有権と借用で
 
 画面と同じ Rust のインタプリタを、画面とは別に使えるように [`lib/`](lib/) に置いています。Rust のプログラムを JavaScript の中で実行し、出力・エラー・実行の記録（トレース）を受け取れます。
 
-- [`lib/rs-interpreter.js`](lib/rs-interpreter.js)（最新の版）・`lib/rs-interpreter-0.1.0.js`（版つき）：ブラウザ向けの 1 つの ES モジュール（ほかのファイルを読みません。Node でも `import` できます）
-- `lib/rs-interpreter-cli-0.1.0.mjs`：コマンドラインで動かす CLI（Node 22 以上。`node rs-interpreter-cli-0.1.0.mjs program.rs [input.txt]`）
+- [`lib/rs-interpreter.js`](lib/rs-interpreter.js)（最新の版）・`lib/rs-interpreter-0.2.0.js`（版つき）：ブラウザ向けの 1 つの ES モジュール（ほかのファイルを読みません。Node でも `import` できます）
+- `lib/rs-interpreter-cli-0.2.0.mjs`：コマンドラインで動かす CLI（Node 22 以上。`node rs-interpreter-cli-0.2.0.mjs program.rs [input.txt]`）
 - [`lib/example.html`](lib/example.html)：利用例（コードを書いて実行し、トレースを表にする HTML 1 枚。[サイトで開く](https://tntetsu.github.io/RsVisualizer/lib/example.html)）
 
 ```js

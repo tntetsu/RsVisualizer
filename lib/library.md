@@ -4,12 +4,12 @@
 
 RsVisualizer の画面と同じエンジンを、画面とは別に使えるようにしたものです。Rust のプログラムを JavaScript の中で実行し、出力・エラー・実行の記録（トレース）を受け取れます。
 
-- `rs-interpreter-0.1.0.js`：ブラウザ向けの 1 つの ES モジュール（ほかのファイルを読みません）。Node でも `import` できます
+- `rs-interpreter-0.2.0.js`：ブラウザ向けの 1 つの ES モジュール（ほかのファイルを読みません）。Node でも `import` できます
 - `rs-interpreter.js`：出した最新の版と同じ中身の写し
-- `rs-interpreter-cli-0.1.0.mjs`：コマンドラインで動かす CLI（Node 22 以上。ライブラリを中に含めた 1 ファイル）
+- `rs-interpreter-cli-0.2.0.mjs`：コマンドラインで動かす CLI（Node 22 以上。ライブラリを中に含めた 1 ファイル）
 - `example.html`：利用例（コードを書いて実行し、トレースを表にする HTML 1 枚）
 
-扱える Rust の範囲は、画面と同じです（入門書で習う書き方と、開発でよく使う書き方）。扱わない書き方では、黙って違う結果を出さず、`status` が `unsupported` になります。
+扱える Rust の範囲は、画面と同じです（入門書で習う書き方と、開発でよく使う書き方）。扱わない書き方では、黙って違う結果を出さず、`error.type` が `Unsupported` のエラーで止まります。
 
 ## 使い方
 
@@ -31,7 +31,7 @@ ES モジュールは、ファイルを直接開く（`file://`）と読まな�
 ### Node
 
 ```js
-import { run } from './rs-interpreter-0.1.0.js';
+import { run } from './rs-interpreter-0.2.0.js';
 const r = run(source, { stdin: '3 4\n', lang: 'en' });
 if (r.status !== 'ok') console.error(r.error.message);
 ```
@@ -39,7 +39,7 @@ if (r.status !== 'ok') console.error(r.error.message);
 ### CLI
 
 ```
-node rs-interpreter-cli-0.1.0.mjs [選択肢] program.rs [input.txt]
+node rs-interpreter-cli-0.2.0.mjs [選択肢] program.rs [input.txt]
 ```
 
 - プログラムの出力は標準出力へ、エラーの文面（`error.message`）とスレッドの panic は標準エラーへ書きます
@@ -49,20 +49,23 @@ node rs-interpreter-cli-0.1.0.mjs [選択肢] program.rs [input.txt]
 |---|---|
 | `--lang en\|ja` | エラーの文面の言語（既定 `ja`。`--lang=en` の形も可） |
 | `--max-steps N` | 記録するステップの数の上限（既定 50000。`0` は上限なし） |
-| `--trace FILE` | `{ version, status, output, error, trace }` を JSON で FILE に書く（`trace` は `traceToJSON` の形）。エラーで止まっても書く |
+| `--trace FILE` | `{ version, status, output, error, exitCode, trace }` を JSON で FILE に書く（`trace` は `traceToJSON` の形、`exitCode` は `run` の結果のもの）。エラーで止まっても書く |
 | `--no-env` | `--trace` で書くトレースから、各ステップの変数を省く（`--trace` がなければ何もしない） |
-| `--version` | `rs-interpreter 0.1.0 (core …, commit …)` の 1 行を書いて終わる |
+| `--version` | `rs-interpreter 0.2.0 (core …, commit …)` の 1 行を書いて終わる |
 | `--help`・`-h` | 使い方を書いて終わる |
 
-終了コード：
+終了コード（`rustc` で作ったプログラムを動かしたときと同じ。本物にない終わり方は `1`）：
 
 | コード | いつ |
 |---|---|
 | `0` | `status` が `ok`（`--version`・`--help` も） |
-| `1` | `status` が `ok` でない：Rust のエラー（コンパイルエラー・借用のエラー・panic・main の `Err`・深すぎる再帰・まだ扱えません）と上限 |
+| `1` | 構文の誤り・コンパイルエラー・借用のエラー・まだ扱えない書き方・main が `Err` を返した・上限 |
+| `101` | panic（`error.type` が `Panic` で始まる） |
+| `134` | 深すぎる再帰（`error.type` が `StackOverflow`） |
 | `2` | 使い方の誤り：`program.rs` がない・読めない、知らない選択肢、選択肢の値がない・誤り（`--lang fr`・`--max-steps -1`）、引数が多すぎる、`--trace` の FILE に書けない |
+| `70` | インタープリターの内部エラー（`status` が `internal-error`） |
 
-本物の Rust は、panic で終了コード 101、深すぎる再帰で 134 を返しますが、この CLI は Rust のエラーをまとめて `1` にします。どの終わり方かは `--trace` の `status` で分かります。
+どの終わり方かは、`--trace` の `status` と `error.type` で分かります。
 
 ## API
 
@@ -76,7 +79,7 @@ export は次の 8 つです。
 | `repr(value)` | 値の `{:?}`（Debug）の文字列 |
 | `typeName(value)` | 値の型の名前 |
 | `traceToJSON(trace, options?)` | トレース全体を JSON にできる形にする |
-| `VERSION` | 版の文字列（`'0.1.0'`） |
+| `VERSION` | 版の文字列（`'0.2.0'`） |
 | `BUILD` | 作ったときの情報（凍った物） |
 
 ### `run` の選択肢
@@ -91,11 +94,12 @@ export は次の 8 つです。
 
 ```js
 {
-  status,        // 下の表の値
+  status,        // 下の表の 5 つの値のどれか
   output,        // 標準出力の行の配列（各行は改行を含まない）
   stdout,        // 標準出力そのもの
   stderr,        // 標準エラー（スレッドの panic の文面。main のエラーは error に入る）
   error,         // status が 'ok' なら null。ほかは下の形
+  exitCode,      // status が 'ok' なら 0。エラーで止まったら null
   trace,         // トレース（createDebugger・traceToJSON に渡す。中身の形は約束しない）
   steps,         // trace.length
   threadPanics,  // スレッドの panic の一覧（なければ []）
@@ -103,44 +107,64 @@ export は次の 8 つです。
 }
 ```
 
-エラーで止まったときも、止まるまでの `output`・`stdout`・`trace` が入ります。
+エラーで止まったときも、止まるまでの `output`・`stdout`・`trace` が入ります。`status`・`error` の 4 つの欄（`type`・`message`・`line`・`column`）・`exitCode` は、ほかの言語のインタープリターと同じ形です。
 
 ### `status` の値
 
-| `status` | いつ | 本物の Rust では | `error.kind` |
-|---|---|---|---|
-| `ok` | 最後まで動いた（スレッドの panic があっても main が終われば `ok`） | 終了コード 0 | — |
-| `compile-error` | 構文の誤り・型などのコンパイルエラー・借用のエラー（実行の前に止まる。トレースは空） | `rustc` が終了コード 1 | `syntax`・`compile`・`borrow` |
-| `panic` | 実行の途中の panic（添字の外・`unwrap` の `None`・あふれ・`assert!` など） | 終了コード 101 | `panic` |
-| `main-error` | main が `Err` を返した | 終了コード 1、標準エラーに `Error: …` | `main-error` |
-| `step-limit` | 記録するイベントが `maxSteps` を超えた | （本物は動き続ける） | `step-limit` |
-| `stack-overflow` | 再帰が深すぎて止めた | 終了コード 134 | `stack-overflow` |
-| `unsupported` | このツールがまだ扱わない書き方 | （本物では動くことがある） | `unsupported` |
+| `status` | いつ | `error.type` |
+|---|---|---|
+| `ok` | 最後まで動いた（スレッドの panic があっても main が終われば `ok`） | （`error` は `null`） |
+| `syntax-error` | 実行の前に止まった：構文の誤り・型などのコンパイルエラー・借用のエラー・まだ扱えない書き方（トレースは空） | `SyntaxError`・`CompileError`・`BorrowError`・`Unsupported` |
+| `runtime-error` | 実行の途中で止まった：panic・main が `Err` を返した・深すぎる再帰・まだ扱えない書き方 | `Panic` で始まる名前・`MainError`・`StackOverflow`・`Unsupported` |
+| `step-limit` | 記録するイベントが `maxSteps` を超えた | `null` |
+| `internal-error` | インタープリターの中の誤り（このツールの不具合。投げずに返す） | `null` |
 
-借用のエラーは `status` を分けず（本物でもほかのコンパイルエラーと同じく実行の前に止まる）、`error.kind` を `borrow` にします。`borrow` にする番号は `E0373`・`E0381`・`E0382`・`E0384`・`E0499`・`E0502`・`E0503`・`E0505`・`E0506`・`E0507`・`E0515`・`E0596`・`E0597`・`E0716` です。
+### `error.type` の値
+
+| `error.type` | いつ | 本物の Rust では |
+|---|---|---|
+| `SyntaxError` | 構文の誤り | `rustc` が終了コード 1 |
+| `CompileError` | 型などのコンパイルエラー（`arithmetic_overflow` などの lint も） | `rustc` が終了コード 1 |
+| `BorrowError` | 借用のエラー（`code` が `E0373`・`E0381`・`E0382`・`E0384`・`E0499`・`E0502`・`E0503`・`E0505`・`E0506`・`E0507`・`E0515`・`E0596`・`E0597`・`E0716`） | `rustc` が終了コード 1 |
+| `Unsupported` | このツールがまだ扱わない書き方（実行の前なら `syntax-error`、途中なら `runtime-error`） | （本物では動くことがある） |
+| `Panic:IndexOutOfBounds` | 添字の外（`v[i]`・範囲の外のスライス） | 終了コード 101 |
+| `Panic:Unwrap` | `None` や `Err` への `unwrap()` | 終了コード 101 |
+| `Panic:Overflow` | 整数のあふれ（`attempt to add with overflow` など） | 終了コード 101 |
+| `Panic:DivideByZero` | 0 での割り算・余り | 終了コード 101 |
+| `Panic:Assertion` | `assert!`・`assert_eq!`・`assert_ne!` | 終了コード 101 |
+| `Panic:BorrowError` | `RefCell` の借用の重なり（`already borrowed`） | 終了コード 101 |
+| `Panic` | ほかの panic（`panic!`・`expect`・`unreachable!`・`todo!` など） | 終了コード 101 |
+| `MainError` | main が `Err` を返した | 終了コード 1、標準エラーに `Error: …` |
+| `StackOverflow` | 再帰が深すぎて止めた | 終了コード 134 |
+
+panic はどれも `error.type.startsWith('Panic')` でまとめて見分けられます。
 
 ### `error` の形
 
 ```js
 {
-  kind,      // 上の表の error.kind
-  code,      // 'E0382' などのエラーの番号。番号のないもの（panic・上限など）は null
+  type,      // 上の表の error.type。step-limit・internal-error では null
+  message,   // lang の言語の全文（画面のエラー欄と同じ）
   line,      // 本物が指す行（1 から）。分からなければ null
   column,    // 本物が指す列（1 から）。分からなければ null
-  title,     // 本物の見出しの文（例：'borrow of moved value: `s`'・'index out of bounds: the len is 1 but the index is 3'）
-  message,   // lang の言語の全文（画面のエラー欄と同じ）
+  code,      // 'E0382' などのエラーの番号。番号のないもの（panic・上限など）は null
+  title,     // 本物の見出しの文（例：'borrow of moved value: `s`'・'index out of bounds: the len is 1 but the index is 3'）。internal-error では null
   ja,        // 日本語の全文（初学者向けの説明 + 本物の文面）
   en,        // 英語の全文（本物と同じ文面）
 }
 ```
 
+はじめの 4 つ（`type`・`message`・`line`・`column`）はほかの言語と同じ欄、あとの 4 つ（`code`・`title`・`ja`・`en`）は Rust のための欄です。
+
 `en` の例：
 
 - 借用のエラー：`error[E0382]: borrow of moved value: \`s\`` に ` --> src/main.rs:L:C` の行が続く
 - panic：`thread 'main' panicked at src/main.rs:L:C:` に文面が続く（スレッドの番号と `note: run with RUST_BACKTRACE…` の行は除く）
-- main-error：`Error: ParseIntError { kind: InvalidDigit }`
-- stack-overflow：`thread 'main' has overflowed its stack` と `fatal runtime error: stack overflow, aborting`
-- step-limit・unsupported：本物の文面はないので、このツールの英語の文面
+- `MainError`：`Error: ParseIntError { kind: InvalidDigit }`
+- `StackOverflow`：`thread 'main' has overflowed its stack` と `fatal runtime error: stack overflow, aborting`
+- `step-limit`：`Execution stopped: exceeded the maximum of 50000 steps`（数は `maxSteps`）
+- `Unsupported`：本物の文面はないので、このツールの英語の文面
+- `internal-error`：`internal error: …`（このツールの不具合です。知らせてもらえると助かります）
 
 ### `createDebugger(result)`
 
@@ -212,7 +236,8 @@ console.log(n, d.getConsoleOutput());
 
 ## 版の決まり
 
-- 今の版は `0.1.0` です。版は `VERSION` と、配るファイルの名前にあります
-- 0.x の間は、**トレースの形と値の JSON の形を、2 つ目の数を上げて（0.1.0 → 0.2.0）変えることがあります**。`run` の結果のキー・`status` の値・CLI の選択肢と終了コードを変えるときも、2 つ目の数を上げます。3 つ目の数（0.1.1）は、形を変えない直しだけです
-- `rs-interpreter.js` は、出した最新の版と同じ中身です。形が変わって困らないように、使うときは版の付いた名前（`rs-interpreter-0.1.0.js`）を読むことを勧めます
+- 今の版は `0.2.0` です。版は `VERSION` と、配るファイルの名前にあります
+- 0.x の間は、**トレースの形と値の JSON の形を、2 つ目の数を上げて（0.2.0 → 0.3.0）変えることがあります**。`run` の結果のキー・`status` の値・CLI の選択肢と終了コードを変えるときも、2 つ目の数を上げます。3 つ目の数（0.2.1）は、形を変えない直しだけです
+- `0.1.0` からの変わり方（`0.2.0`）：`status` の値を上の 5 つにし、`error` の `kind` をなくして種類を `error.type` に入れ、結果に `exitCode` を足し、CLI の終了コードを本物に合わせ（panic は 101・深すぎる再帰は 134・内部エラーは 70）、インタープリターの中の誤りを投げずに `internal-error` で返すようにしました
+- `rs-interpreter.js` は、出した最新の版と同じ中身です。形が変わって困らないように、使うときは版の付いた名前（`rs-interpreter-0.2.0.js`）を読むことを勧めます
 - `BUILD` は `{ version, core, commit, rustc, date }` です。`core` は中に含めた共通コアの版、`commit` は作ったときのコミット（40 桁）、`rustc` は結果を比べた本物の `rustc` の版、`date` は作った日です
