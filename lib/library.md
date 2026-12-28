@@ -4,9 +4,9 @@
 
 RsVisualizer の画面と同じエンジンを、画面とは別に使えるようにしたものです。Rust のプログラムを JavaScript の中で実行し、出力・エラー・実行の記録（トレース）を受け取れます。
 
-- `rs-interpreter-0.2.5.js`：ブラウザ向けの 1 つの ES モジュール（ほかのファイルを読みません）。Node でも `import` できます
+- `rs-interpreter-0.2.6.js`：ブラウザ向けの 1 つの ES モジュール（ほかのファイルを読みません）。Node でも `import` できます
 - `rs-interpreter.js`：出した最新の版と同じ中身の写し
-- `rs-interpreter-cli-0.2.5.mjs`：コマンドラインで動かす CLI（Node 22 以上。ライブラリを中に含めた 1 ファイル）
+- `rs-interpreter-cli-0.2.6.mjs`：コマンドラインで動かす CLI（Node 22 以上。ライブラリを中に含めた 1 ファイル）
 - `example.html`：利用例（コードを書いて実行し、トレースを表にする HTML 1 枚）
 
 扱える Rust の範囲は、画面と同じです（入門書で習う書き方と、開発でよく使う書き方）。扱わない書き方では、黙って違う結果を出さず、`error.type` が `Unsupported` のエラーで止まります。
@@ -31,7 +31,7 @@ ES モジュールは、ファイルを直接開く（`file://`）と読まな�
 ### Node
 
 ```js
-import { run } from './rs-interpreter-0.2.5.js';
+import { run } from './rs-interpreter-0.2.6.js';
 const r = run(source, { stdin: '3 4\n', lang: 'en' });
 if (r.status !== 'ok') console.error(r.error.message);
 ```
@@ -39,7 +39,7 @@ if (r.status !== 'ok') console.error(r.error.message);
 ### CLI
 
 ```
-node rs-interpreter-cli-0.2.5.mjs [選択肢] program.rs [input.txt]
+node rs-interpreter-cli-0.2.6.mjs [選択肢] program.rs [input.txt]
 ```
 
 - プログラムの出力は標準出力へ、エラーの文面（`error.message`）とスレッドの panic は標準エラーへ書きます
@@ -51,7 +51,7 @@ node rs-interpreter-cli-0.2.5.mjs [選択肢] program.rs [input.txt]
 | `--max-steps N` | 記録するステップの数の上限（既定 50000。`0` は上限なし） |
 | `--trace FILE` | `{ version, status, output, error, exitCode, trace }` を JSON で FILE に書く（`trace` は `traceToJSON` の形、`exitCode` は `run` の結果のもの）。エラーで止まっても書く |
 | `--no-env` | `--trace` で書くトレースから、各ステップの変数を省く（`--trace` がなければ何もしない） |
-| `--version` | `rs-interpreter 0.2.5 (core …, commit …)` の 1 行を書いて終わる |
+| `--version` | `rs-interpreter 0.2.6 (core …, commit …)` の 1 行を書いて終わる |
 | `--help`・`-h` | 使い方を書いて終わる |
 
 終了コード（`rustc` で作ったプログラムを動かしたときと同じ。本物にない終わり方は `1`）：
@@ -79,7 +79,7 @@ export は次の 8 つです。
 | `repr(value)` | 値の `{:?}`（Debug）の文字列 |
 | `typeName(value)` | 値の型の名前 |
 | `traceToJSON(trace, options?)` | トレース全体を JSON にできる形にする |
-| `VERSION` | 版の文字列（`'0.2.5'`） |
+| `VERSION` | 版の文字列（`'0.2.6'`） |
 | `BUILD` | 作ったときの情報（凍った物） |
 
 ### `run` の選択肢
@@ -236,13 +236,14 @@ console.log(n, d.getConsoleOutput());
 
 ## 版の決まり
 
-- 今の版は `0.2.5` です。版は `VERSION` と、配るファイルの名前にあります
-- 0.x の間は、**トレースの形と値の JSON の形を、2 つ目の数を上げて（0.2.0 → 0.3.0）変えることがあります**。`run` の結果のキー・`status` の値・CLI の選択肢と終了コードを変えるときも、2 つ目の数を上げます。3 つ目の数（0.2.1・0.2.2・0.2.3・0.2.4・0.2.5）は、形を変えない直しだけです
+- 今の版は `0.2.6` です。版は `VERSION` と、配るファイルの名前にあります
+- 0.x の間は、**トレースの形と値の JSON の形を、2 つ目の数を上げて（0.2.0 → 0.3.0）変えることがあります**。`run` の結果のキー・`status` の値・CLI の選択肢と終了コードを変えるときも、2 つ目の数を上げます。3 つ目の数（0.2.1・0.2.2・0.2.3・0.2.4・0.2.5・0.2.6）は、形を変えない直しだけです
 - `0.1.0` からの変わり方（`0.2.0`）：`status` の値を上の 5 つにし、`error` の `kind` をなくして種類を `error.type` に入れ、結果に `exitCode` を足し、CLI の終了コードを本物に合わせ（panic は 101・深すぎる再帰は 134・内部エラーは 70）、インタープリターの中の誤りを投げずに `internal-error` で返すようにしました
 - `0.2.1`：結果の形は変えず、`Box`・`Rc` を通したフィールドのメソッド・書き込み・移動、`Box<Vec<T>>` への添字の書き込み、変数でない受け手の `Box` のメソッドを、本物と同じ結果になるように直しました
 - `0.2.2`：結果の形は変えず、連結リスト・木でよく書く形（フィールドの `Option` への `None` の代入と `as_ref`・`take`・`as_mut`、参照でたどる `match &cur.next`・`while let Some(b) = &cur.next`、`&Box<T>` を `&T` として渡すこと、`cur = cur.next.as_mut().unwrap()`）を、本物と同じ結果になるように直しました
 - `0.2.3`：結果の形は変えず、`Rc` の値を `&` で借りて中の型として使うこと（`let a: &P = &rc`・`show(&rc)`）と、`Box`・`Rc` の変数の中身を借りる `&*b`・`&*rc` を、本物と同じ結果になるように直しました（前は型が合わないエラーか「まだ扱えません」で止まりました）。画面のメモリのタブで、箱の中を指す参照の矢印がヒープの箱を指すようにした直しは、`traceToJSON` の参照の形を変えません
 - `0.2.4`：結果の形は変えず、整数の `div_euclid` を使えるようにしました（前は「まだ扱えません」で止まりました）
 - `0.2.5`：結果の形は変えず、`for` の要素をパターンで分ける形（`for (a, b) in [(1, 2)]`・`for &(a, b) in &v`・`for (i, (a, b)) in v.iter().enumerate()` など）、一時の配列の参照（`for x in &[1, 2]`）、`HashMap` を値で回す形、参照の引数の `v.iter()` を使えるようにしました。値で回した要素の `drop` と `Rc` の数、同じ名前が 2 つあるパターン（E0416）も、本物と同じ結果になるように直しました
-- `rs-interpreter.js` は、出した最新の版と同じ中身です。形が変わって困らないように、使うときは版の付いた名前（`rs-interpreter-0.2.5.js`）を読むことを勧めます
+- `0.2.6`：結果の形は変えず、残っていた形を使えるようにしました。`..` と `_` のあるパターン（`let (a, ..) = t`・`Some((a, _))`）、参照を分ける `let (a, b) = &t`、`VecDeque`・`BinaryHeap`・`HashSet`・`HashMap`・`BTreeMap` の `iter()`・`into_iter()` とアダプター、`q[i]`、入れ子のコレクションや `Option` などの `clone()`、`max_by_key`・`min_by_key`・`find`、`use std::collections::{…}` です。`&mut` の引数を回している間の借用、コレクションに入れた参照の借用、`Box` の中を借りている間の `drop` も、本物と同じ番号のエラーになるように直しました（前は通っていたものがあります）
+- `rs-interpreter.js` は、出した最新の版と同じ中身です。形が変わって困らないように、使うときは版の付いた名前（`rs-interpreter-0.2.6.js`）を読むことを勧めます
 - `BUILD` は `{ version, core, commit, rustc, date }` です。`core` は中に含めた共通コアの版、`commit` は作ったときのコミット（40 桁）、`rustc` は結果を比べた本物の `rustc` の版、`date` は作った日です
