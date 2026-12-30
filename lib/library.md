@@ -4,9 +4,9 @@
 
 RsVisualizer の画面と同じエンジンを、画面とは別に使えるようにしたものです。Rust のプログラムを JavaScript の中で実行し、出力・エラー・実行の記録（トレース）を受け取れます。
 
-- `rs-interpreter-0.2.11.js`：ブラウザ向けの 1 つの ES モジュール（ほかのファイルを読みません）。Node でも `import` できます
+- `rs-interpreter-0.2.12.js`：ブラウザ向けの 1 つの ES モジュール（ほかのファイルを読みません）。Node でも `import` できます
 - `rs-interpreter.js`：出した最新の版と同じ中身の写し
-- `rs-interpreter-cli-0.2.11.mjs`：コマンドラインで動かす CLI（Node 22 以上。ライブラリを中に含めた 1 ファイル）
+- `rs-interpreter-cli-0.2.12.mjs`：コマンドラインで動かす CLI（Node 22 以上。ライブラリを中に含めた 1 ファイル）
 - `example.html`：利用例（コードを書いて実行し、トレースを表にする HTML 1 枚）
 
 扱える Rust の範囲は、画面と同じです（入門書で習う書き方と、開発でよく使う書き方）。扱わない書き方では、黙って違う結果を出さず、`error.type` が `Unsupported` のエラーで止まります。
@@ -31,7 +31,7 @@ ES モジュールは、ファイルを直接開く（`file://`）と読まな�
 ### Node
 
 ```js
-import { run } from './rs-interpreter-0.2.11.js';
+import { run } from './rs-interpreter-0.2.12.js';
 const r = run(source, { stdin: '3 4\n', lang: 'en' });
 if (r.status !== 'ok') console.error(r.error.message);
 ```
@@ -39,7 +39,7 @@ if (r.status !== 'ok') console.error(r.error.message);
 ### CLI
 
 ```
-node rs-interpreter-cli-0.2.11.mjs [選択肢] program.rs [input.txt]
+node rs-interpreter-cli-0.2.12.mjs [選択肢] program.rs [input.txt]
 ```
 
 - プログラムの出力は標準出力へ、エラーの文面（`error.message`）とスレッドの panic は標準エラーへ書きます
@@ -51,7 +51,7 @@ node rs-interpreter-cli-0.2.11.mjs [選択肢] program.rs [input.txt]
 | `--max-steps N` | 記録するステップの数の上限（既定 50000。`0` は上限なし） |
 | `--trace FILE` | `{ version, status, output, error, exitCode, trace }` を JSON で FILE に書く（`trace` は `traceToJSON` の形、`exitCode` は `run` の結果のもの）。エラーで止まっても書く |
 | `--no-env` | `--trace` で書くトレースから、各ステップの変数を省く（`--trace` がなければ何もしない） |
-| `--version` | `rs-interpreter 0.2.11 (core …, commit …)` の 1 行を書いて終わる |
+| `--version` | `rs-interpreter 0.2.12 (core …, commit …)` の 1 行を書いて終わる |
 | `--help`・`-h` | 使い方を書いて終わる |
 
 終了コード（`rustc` で作ったプログラムを動かしたときと同じ。本物にない終わり方は `1`）：
@@ -79,7 +79,7 @@ export は次の 8 つです。
 | `repr(value)` | 値の `{:?}`（Debug）の文字列 |
 | `typeName(value)` | 値の型の名前 |
 | `traceToJSON(trace, options?)` | トレース全体を JSON にできる形にする |
-| `VERSION` | 版の文字列（`'0.2.11'`） |
+| `VERSION` | 版の文字列（`'0.2.12'`） |
 | `BUILD` | 作ったときの情報（凍った物） |
 
 ### `run` の選択肢
@@ -237,8 +237,8 @@ console.log(n, d.getConsoleOutput());
 
 ## 版の決まり
 
-- 今の版は `0.2.11` です。版は `VERSION` と、配るファイルの名前にあります
-- 0.x の間は、**トレースの形と値の JSON の形を、2 つ目の数を上げて（0.2.0 → 0.3.0）変えることがあります**。`run` の結果のキー・`status` の値・CLI の選択肢と終了コードを変えるときも、2 つ目の数を上げます。3 つ目の数（0.2.1・0.2.2・0.2.3・0.2.4・0.2.5・0.2.6・0.2.7・0.2.8・0.2.9・0.2.10・0.2.11）は、今までの形を変えない直しだけです（前は止めていた書き方を扱うようになり、新しい値の形が加わることはあります。`0.2.9` の `Weak` など）
+- 今の版は `0.2.12` です。版は `VERSION` と、配るファイルの名前にあります
+- 0.x の間は、**トレースの形と値の JSON の形を、2 つ目の数を上げて（0.2.0 → 0.3.0）変えることがあります**。`run` の結果のキー・`status` の値・CLI の選択肢と終了コードを変えるときも、2 つ目の数を上げます。3 つ目の数（0.2.1・0.2.2・0.2.3・0.2.4・0.2.5・0.2.6・0.2.7・0.2.8・0.2.9・0.2.10・0.2.11・0.2.12）は、今までの形を変えない直しだけです（前は止めていた書き方を扱うようになり、新しい値の形が加わることはあります。`0.2.9` の `Weak` など）
 - `0.1.0` からの変わり方（`0.2.0`）：`status` の値を上の 5 つにし、`error` の `kind` をなくして種類を `error.type` に入れ、結果に `exitCode` を足し、CLI の終了コードを本物に合わせ（panic は 101・深すぎる再帰は 134・内部エラーは 70）、インタープリターの中の誤りを投げずに `internal-error` で返すようにしました
 - `0.2.1`：結果の形は変えず、`Box`・`Rc` を通したフィールドのメソッド・書き込み・移動、`Box<Vec<T>>` への添字の書き込み、変数でない受け手の `Box` のメソッドを、本物と同じ結果になるように直しました
 - `0.2.2`：結果の形は変えず、連結リスト・木でよく書く形（フィールドの `Option` への `None` の代入と `as_ref`・`take`・`as_mut`、参照でたどる `match &cur.next`・`while let Some(b) = &cur.next`、`&Box<T>` を `&T` として渡すこと、`cur = cur.next.as_mut().unwrap()`）を、本物と同じ結果になるように直しました
@@ -251,5 +251,6 @@ console.log(n, d.getConsoleOutput());
 - `0.2.9`：`Weak` を扱うようにし、値の形に `kind: 'weak'` と、`Weak` を作った `Rc` の `weak` を足しました（ほかの値の形は変えていません）。`0.2.8` で「まだ扱えません」と止めていた `let r = &f();`（一時の値が変数と同じだけ残る形。延びない形は E0716）、`vec![D(1), panic!()]` のような作りかけの値、`f().pop()`・`for d in f()`・`D(1).get()`（変数でない受け手）も動きます。`a.borrow_mut().next = …`・`t.borrow_mut().kids.push(k)`・`self.nodes[i].next.push(j)` のように、`borrow_mut()` や要素の先を書き換える形も動きます。`Rc` の中の構造体が `RefCell` のフィールドを持つと、書き換えた後もトレースの値が古いままだった不具合を直しました。`fn name(&self) -> &str { &self.name }` を誤って E0308 にしていたのも直しました
 - `0.2.10`：値の形は変えていません。`swap_remove`・`drain`・`split_off`・`last_mut`、`&mut [T]` の `sort`、`Rc::try_unwrap`・`get_mut`・`make_mut`、`Rc<str>`、`Rc<Vec<T>>` の `a[0]`、`let Point { x, .. } = p;`、`std::mem::take` などが動くようになりました。**`v[0] = v.pop().unwrap();` のように、代入の右が左と同じ変数を変えると、その変更が消える誤り**を直しました（止まらずに違う結果になっていました）。`v[v.len() - 1] = 5;`・`v.swap(0, v.len() - 1);`・`v.push(v.pop().unwrap());` は、本物と同じ借用のエラー（E0502・E0499）になります（前はそのまま動きました）
 - `0.2.11`：値の形は変えていません。`#[derive(Default)]`・`impl Default`・`T::default()`、`..S::new()`、フィールドを 1 つ借りたまま別のフィールドを変える形、`&mut *r`、`Rc::new_cyclic`、`HashMap::from([…])`、`with_capacity`・`resize`・`insert_str`・`for_each`・`unwrap_err` などが動くようになりました。**`&mut self` を通したフィールドの借用を検査していなかった誤り**を直しました。`for x in &self.v { self.add(*x); }`・`let mut it = s.chars(); s.push('c'); it.next();`・`for x in &b`（`b` は `Box<Vec<T>>`）は、本物と同じエラー（E0502・E0502・E0277）になります（前はそのまま動きました）
-- `rs-interpreter.js` は、出した最新の版と同じ中身です。形が変わって困らないように、使うときは版の付いた名前（`rs-interpreter-0.2.11.js`）を読むことを勧めます
+- `0.2.12`：値の形は変えていません。**`(1..=3).map(…)`・`sum()`・`count()` など、`..=` の範囲をイテレーターとして使うと最後の要素が落ちていた誤りを直しました**（`0.2.11` までは、エラーなしで違う結果でした。`for i in 1..=3` は前から正しい）。受け取ったクロージャを `&F`・`&mut F` で別の関数に渡して呼ぶ形、値のまま次の関数に渡す形、`parse` を使うクロージャを `map` に渡す形（関数の中でスタックがあふれていました）、型を書かない `let v = ….collect();` を後の使い方（関数の引数・終わりの式・`return`）から決める形、型の `HashMap::<K, V>`、文字列の `find`・`contains`・`starts_with`・`ends_with` に char の並び（`&[char]`・`[char; N]`）を渡す形、`let m: &[char] = &[';', ','];` を扱います。`g(|x| x + v[0], &mut v)` は、本物と同じ E0502 になります（前は動いていました）
+- `rs-interpreter.js` は、出した最新の版と同じ中身です。形が変わって困らないように、使うときは版の付いた名前（`rs-interpreter-0.2.12.js`）を読むことを勧めます
 - `BUILD` は `{ version, core, commit, rustc, date }` です。`core` は中に含めた共通コアの版、`commit` は作ったときのコミット（40 桁）、`rustc` は結果を比べた本物の `rustc` の版、`date` は作った日です
